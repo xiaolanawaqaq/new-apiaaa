@@ -99,8 +99,22 @@ export function Channels() {
           <ChannelsPrimaryButtons />
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          <ChannelHealthPanel />
-          <ChannelsTable />
+          {/* The health panel sits above the list, so the list must take only
+              the remaining height; otherwise its h-full is clipped by the
+              overflow-hidden content box and the last rows become unreachable. */}
+          <div className='flex h-full min-h-0 flex-col gap-3'>
+            <div
+              role='region'
+              aria-label={t('Channel health')}
+              tabIndex={0}
+              className='focus-visible:ring-ring max-h-[40%] shrink-0 overflow-y-auto overscroll-contain rounded-xl focus-visible:ring-2 focus-visible:outline-none'
+            >
+              <ChannelHealthPanel />
+            </div>
+            <div className='min-h-0 flex-1 overflow-hidden'>
+              <ChannelsTable />
+            </div>
+          </div>
         </SectionPageLayout.Content>
       </SectionPageLayout>
 
