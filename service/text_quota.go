@@ -1,7 +1,6 @@
 package service
 
 import (
-	"errors"
 	"math"
 	"sort"
 	"strings"
@@ -472,11 +471,6 @@ func PostTextConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, us
 		model.UpdateChannelUsedQuota(relayInfo.ChannelId, summary.Quota)
 	}
 
-	if err := SettleTokenPeriodQuota(ctx, relayInfo, int64(summary.PromptTokens), int64(summary.CompletionTokens)); err != nil {
-		if errors.Is(err, model.ErrTokenPeriodQuotaExceeded) {
-			logger.LogWarn(ctx, "token period quota exceeded during settlement: "+err.Error())
-		}
-	}
 	if err := SettleBilling(ctx, relayInfo, summary.Quota); err != nil {
 		logger.LogError(ctx, common.LogText("error settling billing: %s", err.Error()))
 	}

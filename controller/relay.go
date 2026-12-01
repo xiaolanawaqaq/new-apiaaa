@@ -201,11 +201,6 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 	relayInfo.SetEstimatePromptTokens(tokens)
 
-	if err := service.PreConsumeTokenPeriodQuota(relayInfo); err != nil {
-		newAPIError = types.NewErrorWithStatusCode(err, types.ErrorCode("token_quota_exceeded"), http.StatusTooManyRequests, types.ErrOptionWithSkipRetry())
-		return
-	}
-
 	priceData, err := helper.ModelPriceHelper(c, relayInfo, tokens, meta)
 
 	if err != nil {
@@ -242,7 +237,6 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		// Only return quota if downstream failed and quota was actually pre-consumed
 		if newAPIError != nil {
 			newAPIError = service.NormalizeViolationFeeError(newAPIError)
-			service.RefundTokenPeriodQuota(relayInfo)
 			if relayInfo.Billing != nil {
 				relayInfo.Billing.Refund(c)
 			}

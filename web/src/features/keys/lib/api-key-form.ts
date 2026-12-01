@@ -51,30 +51,6 @@ export function getApiKeyFormSchema(t: TFunction, maxAutoGroups = 5) {
         .int(t('Channel ID must be an integer'))
         .min(0, t('Channel ID must be zero or greater'))
         .optional(),
-      hourly_input_limit: z
-        .number()
-        .min(0, t('Limit must be zero or greater'))
-        .optional(),
-      hourly_output_limit: z
-        .number()
-        .min(0, t('Limit must be zero or greater'))
-        .optional(),
-      daily_input_limit: z
-        .number()
-        .min(0, t('Limit must be zero or greater'))
-        .optional(),
-      daily_output_limit: z
-        .number()
-        .min(0, t('Limit must be zero or greater'))
-        .optional(),
-      monthly_input_limit: z
-        .number()
-        .min(0, t('Limit must be zero or greater'))
-        .optional(),
-      monthly_output_limit: z
-        .number()
-        .min(0, t('Limit must be zero or greater'))
-        .optional(),
     })
     .superRefine((data, ctx) => {
       if (data.group === 'auto') {
@@ -147,12 +123,6 @@ export const API_KEY_FORM_DEFAULT_VALUES: ApiKeyFormValues = {
   cross_group_retry: true,
   tokenCount: 1,
   channel_id: 0,
-  hourly_input_limit: 0,
-  hourly_output_limit: 0,
-  daily_input_limit: 0,
-  daily_output_limit: 0,
-  monthly_input_limit: 0,
-  monthly_output_limit: 0,
 }
 
 export function getApiKeyFormDefaultValues(
@@ -197,12 +167,6 @@ export function transformFormDataToPayload(
         : [],
     cross_group_retry: data.group === 'auto' ? !!data.cross_group_retry : false,
     channel_id: data.channel_id || 0,
-    hourly_input_limit: data.hourly_input_limit || 0,
-    hourly_output_limit: data.hourly_output_limit || 0,
-    daily_input_limit: data.daily_input_limit || 0,
-    daily_output_limit: data.daily_output_limit || 0,
-    monthly_input_limit: data.monthly_input_limit || 0,
-    monthly_output_limit: data.monthly_output_limit || 0,
   }
 }
 
@@ -240,11 +204,5 @@ export function transformApiKeyToFormDefaults(
     cross_group_retry: !!apiKey.cross_group_retry,
     tokenCount: 1,
     channel_id: apiKey.channel_id ?? 0,
-    hourly_input_limit: apiKey.hourly_input_limit ?? 0,
-    hourly_output_limit: apiKey.hourly_output_limit ?? 0,
-    daily_input_limit: apiKey.daily_input_limit ?? 0,
-    daily_output_limit: apiKey.daily_output_limit ?? 0,
-    monthly_input_limit: apiKey.monthly_input_limit ?? 0,
-    monthly_output_limit: apiKey.monthly_output_limit ?? 0,
   }
 }

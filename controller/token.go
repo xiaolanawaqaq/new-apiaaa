@@ -106,14 +106,6 @@ func validateTokenChannel(c *gin.Context, channelID int) bool {
 	return true
 }
 
-func validateTokenPeriodQuota(c *gin.Context, token *model.Token) bool {
-	if err := model.ValidateTokenPeriodQuotaLimits(token); err != nil {
-		common.ApiError(c, err)
-		return false
-	}
-	return true
-}
-
 func setTokenAutoGroups(c *gin.Context, token *model.Token, groups []string) bool {
 	if len(groups) == 0 {
 		if err := token.SetAutoGroups(nil); err != nil {
@@ -336,9 +328,6 @@ func AddToken(c *gin.Context) {
 	if !validateTokenChannel(c, token.ChannelId) {
 		return
 	}
-	if !validateTokenPeriodQuota(c, &token) {
-		return
-	}
 	params := tokenAuditParams(c)
 	params["name"] = token.Name
 	// 非无限额度时，检查额度值是否超出有效范围
@@ -391,12 +380,6 @@ func AddToken(c *gin.Context) {
 		ModelLimits:        token.ModelLimits,
 		AllowIps:           token.AllowIps,
 		ChannelId:          token.ChannelId,
-		HourlyInputLimit:   token.HourlyInputLimit,
-		HourlyOutputLimit:  token.HourlyOutputLimit,
-		DailyInputLimit:    token.DailyInputLimit,
-		DailyOutputLimit:   token.DailyOutputLimit,
-		MonthlyInputLimit:  token.MonthlyInputLimit,
-		MonthlyOutputLimit: token.MonthlyOutputLimit,
 		Group:              token.Group,
 
 		CrossGroupRetry: token.CrossGroupRetry,
@@ -459,9 +442,6 @@ func UpdateToken(c *gin.Context) {
 	if !validateTokenChannel(c, token.ChannelId) {
 		return
 	}
-	if !validateTokenPeriodQuota(c, &token) {
-		return
-	}
 	if !token.UnlimitedQuota {
 		if token.RemainQuota < 0 {
 			common.ApiErrorT(c, "Quota value cannot be negative")
@@ -502,12 +482,6 @@ func UpdateToken(c *gin.Context) {
 		cleanToken.ModelLimits = token.ModelLimits
 		cleanToken.AllowIps = token.AllowIps
 		cleanToken.ChannelId = token.ChannelId
-		cleanToken.HourlyInputLimit = token.HourlyInputLimit
-		cleanToken.HourlyOutputLimit = token.HourlyOutputLimit
-		cleanToken.DailyInputLimit = token.DailyInputLimit
-		cleanToken.DailyOutputLimit = token.DailyOutputLimit
-		cleanToken.MonthlyInputLimit = token.MonthlyInputLimit
-		cleanToken.MonthlyOutputLimit = token.MonthlyOutputLimit
 		if request.AllowUserQuotaQuery != nil {
 			cleanToken.AllowUserQuotaQuery = *request.AllowUserQuotaQuery
 		}
