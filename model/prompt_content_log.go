@@ -284,6 +284,16 @@ func ListTrainingSamples(filter PromptContentLogFilter, start, limit int) ([]Tra
 		return nil, 0, err
 	}
 
+	// Pick the page by id first. Sorting rows that still carry the content
+	// column makes SQLite copy every matching payload into its temp B-tree,
+	// which took minutes on a few GB of retained samples.
+	var pageIDs []int64
+	if err := base.Session(&gorm.Session{}).
+		Order("created_at DESC").Order("id DESC").Order("request_id DESC").
+		Offset(start).Limit(limit).
+		Pluck("id", &pageIDs).Error; err != nil {
+		return nil, 0, err
+	}
 	var requestRows []struct {
 		RequestID   string
 		CreatedAt   int64
@@ -292,12 +302,14 @@ func ListTrainingSamples(filter PromptContentLogFilter, start, limit int) ([]Tra
 		RequestPath string
 		Content     LongText
 	}
-	if err := base.Session(&gorm.Session{}).
-		Select("request_id, created_at, username, model_name, request_path, content").
-		Order("created_at DESC").Order("id DESC").Order("request_id DESC").
-		Offset(start).Limit(limit).
-		Find(&requestRows).Error; err != nil {
-		return nil, 0, err
+	if len(pageIDs) > 0 {
+		if err := LOG_DB.Model(&PromptContentLog{}).
+			Select("request_id, created_at, username, model_name, request_path, content").
+			Where("id IN ?", pageIDs).
+			Order("created_at DESC").Order("id DESC").Order("request_id DESC").
+			Find(&requestRows).Error; err != nil {
+			return nil, 0, err
+		}
 	}
 	if len(requestRows) == 0 {
 		return []TrainingSample{}, total, nil
