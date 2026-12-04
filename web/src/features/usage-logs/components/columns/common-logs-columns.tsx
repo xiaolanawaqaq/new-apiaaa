@@ -58,6 +58,7 @@ import type { UsageLog } from '../../data/schema'
 import {
   formatModelName,
   decodeBillingExprB64,
+  getReasoningEffortVariant,
   getTieredBillingSummary,
   hasAnyCacheTokens,
   parseLogOther,
@@ -566,25 +567,42 @@ export function useCommonLogsColumns(
             const other = parseLogOther(log.other)
             const clientAgent = other?.admin_info?.client_agent
             const rawUserAgent = other?.admin_info?.user_agent
-            if (!clientAgent && !rawUserAgent) return null
+            const reasoningEffort = other?.reasoning_effort?.trim()
+            const clientLabel = clientAgent || rawUserAgent
+            if (!clientLabel && !reasoningEffort) return null
 
+            // 思考强度和客户端放在同一格展示；详情弹窗里的思考强度保持不变。
             return (
-              <TooltipProvider delay={300}>
-                <Tooltip>
-                  <TooltipTrigger
-                    render={<div className='flex max-w-[160px] flex-col' />}
-                  >
-                    <span className='truncate text-xs'>
-                      {clientAgent || rawUserAgent}
-                    </span>
-                  </TooltipTrigger>
-                  {rawUserAgent && (
-                    <TooltipContent side='top' className='max-w-xs break-all'>
-                      {rawUserAgent}
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </TooltipProvider>
+              <div className='flex max-w-[180px] flex-col items-start gap-1'>
+                {clientLabel && (
+                  <TooltipProvider delay={300}>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={<div className='flex max-w-full flex-col' />}
+                      >
+                        <span className='truncate text-xs'>{clientLabel}</span>
+                      </TooltipTrigger>
+                      {rawUserAgent && (
+                        <TooltipContent
+                          side='top'
+                          className='max-w-xs break-all'
+                        >
+                          {rawUserAgent}
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+                {reasoningEffort && (
+                  <StatusBadge
+                    label={reasoningEffort}
+                    variant={getReasoningEffortVariant(reasoningEffort)}
+                    size='sm'
+                    copyable={false}
+                    title={t('Reasoning Effort')}
+                  />
+                )}
+              </div>
             )
           },
           meta: { label: t('Client'), mobileHidden: true },
