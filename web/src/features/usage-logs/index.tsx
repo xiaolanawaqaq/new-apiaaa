@@ -17,15 +17,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
-import { useCallback, useMemo } from 'react'
+import { FileText } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Dialog } from '@/components/dialog'
 import { SectionPageLayout } from '@/components/layout'
 import type { NavGroup } from '@/components/layout/types'
+import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CacheStatsDialog } from '@/features/system-settings/general/channel-affinity/cache-stats-dialog'
 import { useSidebarConfig } from '@/hooks/use-sidebar-config'
 
+import { TrainingDataView } from './components/dialogs/training-data-view'
 import { UserInfoDialog } from './components/dialogs/user-info-dialog'
 import {
   type LogsViewScope,
@@ -72,6 +76,7 @@ function UsageLogsContent() {
     setAffinityDialogOpen,
   } = useUsageLogsContext()
   const { canManageScope, viewScope, setViewScope } = useLogsViewScope()
+  const [trainingOpen, setTrainingOpen] = useState(false)
   const tabNavGroups = useMemo<NavGroup[]>(
     () => [
       {
@@ -130,6 +135,16 @@ function UsageLogsContent() {
         </SectionPageLayout.Title>
         <SectionPageLayout.Actions>
           {canManageScope && (
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => setTrainingOpen(true)}
+            >
+              <FileText aria-hidden='true' />
+              {t('Training Data')}
+            </Button>
+          )}
+          {canManageScope && (
             <Tabs value={viewScope} onValueChange={handleViewScopeChange}>
               <TabsList>
                 <TabsTrigger value='all'>{t('All')}</TabsTrigger>
@@ -157,6 +172,19 @@ function UsageLogsContent() {
           </div>
         </SectionPageLayout.Content>
       </SectionPageLayout>
+
+      {canManageScope && (
+        <Dialog
+          open={trainingOpen}
+          onOpenChange={setTrainingOpen}
+          title={t('Training Data')}
+          description={t('Content details')}
+          contentClassName='sm:max-w-5xl'
+          contentHeight='min(80dvh, 760px)'
+        >
+          {trainingOpen && <TrainingDataView />}
+        </Dialog>
+      )}
 
       <UserInfoDialog
         userId={selectedUserId}
