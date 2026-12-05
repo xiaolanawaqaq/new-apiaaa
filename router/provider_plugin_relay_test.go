@@ -620,7 +620,7 @@ func TestNeedsLoginCredentialFailsWithoutReachingTheUpstream(t *testing.T) {
 			assert.Equal(t, common.ChannelStatusAutoDisabled, stored.Status)
 			assert.Equal(t, model.ChannelStatusReasonPluginNeedsLogin, stored.GetOtherInfo()["status_reason"], "disabled for the reason a login clears")
 
-			// The channel's other key serves the retry.
+			// 同一个渠道不会在一次请求里被请求两次，改由下一个请求用剩下的 key 服务。
 			common.RetryTimes = 1
 			multi := harness.pluginChannel("relay-needs-login", line+"\n"+credentialFor(t, "relay-needs-login", 0))
 			multi.ChannelInfo = model.ChannelInfo{IsMultiKey: true, MultiKeySize: 2, MultiKeyMode: constant.MultiKeyModePolling}
@@ -628,15 +628,21 @@ func TestNeedsLoginCredentialFailsWithoutReachingTheUpstream(t *testing.T) {
 
 			outcome = harness.post(t, "/v1/chat/completions", relayTestBody)
 
-			require.Equal(t, http.StatusOK, outcome.status, outcome.body)
-			requests := harness.upstream.captured()
-			require.Len(t, requests, 1)
-			assert.Equal(t, "Bearer old-access", requests[0].Header.Get("Authorization"))
+			assert.GreaterOrEqual(t, outcome.status, http.StatusBadRequest, outcome.body)
+			assert.Empty(t, harness.upstream.captured())
 			stored, err = model.GetChannelById(multi.Id, true)
 			require.NoError(t, err)
 			assert.Equal(t, common.ChannelStatusEnabled, stored.Status)
 			assert.Equal(t, common.ChannelStatusAutoDisabled, stored.ChannelInfo.MultiKeyStatusList[0])
 			assert.Equal(t, model.ChannelStatusReasonPluginNeedsLogin, stored.ChannelInfo.MultiKeyDisabledReason[0])
+
+			// 下一个请求由同一个渠道里还在的 key 服务。
+			outcome = harness.post(t, "/v1/chat/completions", relayTestBody)
+
+			require.Equal(t, http.StatusOK, outcome.status, outcome.body)
+			requests := harness.upstream.captured()
+			require.Len(t, requests, 1)
+			assert.Equal(t, "Bearer old-access", requests[0].Header.Get("Authorization"))
 		})
 	}
 }
@@ -1177,7 +1183,12 @@ func TestPluginConverterMapsVendorErrors(t *testing.T) {
 			harness := newRelayHarness(t)
 			registerRelayPlugin(t, strings.ReplaceAll(vendorPlugin, "%KEY%", "relay-vendor"))
 			harness.upstream.respond = respondWith(tc.status, "application/json", tc.reply)
-			harness.install(t, harness.pluginChannel("relay-vendor", "sk-static"))
+			second := harness.install(t, harness.pluginChannel("relay-vendor", "sk-static"))
+			// 重试只会落到还没试过的渠道上，所以再装一个渠道给重试用。
+			second.Id = 0
+			second.Name = "relay-vendor-retry"
+			require.NoError(t, second.Insert())
+			model.InitChannelCache()
 
 			outcome := harness.post(t, "/v1/chat/completions", relayTestBody)
 
