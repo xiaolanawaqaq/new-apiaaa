@@ -1004,7 +1004,9 @@ func TestResponsesHTTPHealthCountsFinalResult(t *testing.T) {
 	}{
 		{"business rejection", "context_length_exceeded", 400, 1, false, true},
 		{"credentials rejected as 400", "invalid_api_key", 400, 1, false, false},
-		{"retry succeeds", "server_error", 500, 2, true, false},
+		{"retry switches to another channel", "server_error", 500, 2, true, false},
+		// 只有一个渠道时，可重试的错误也不对该渠道发起第二次请求。
+		{"retry never repeats the only channel", "server_error", 500, 1, false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fixture := newResponsesWSBillingTest(t, `tier("request", fixed(0.002))`, func(*websocket.Conn, *http.Request) {})
@@ -1023,6 +1025,19 @@ func TestResponsesHTTPHealthCountsFinalResult(t *testing.T) {
 			}))
 			t.Cleanup(upstream.Close)
 			require.NoError(t, model.DB.Model(&model.Channel{}).Where("name = ?", "responses-ws-upstream").Update("base_url", upstream.URL).Error)
+			if tc.attempts > 1 {
+				// 重试只会落到还没试过的渠道上，所以给重试准备第二个同款渠道。
+				modelMapping := `{"ws-billing":"gpt-4o"}`
+				second := &model.Channel{Name: "responses-ws-upstream-retry", Key: "upstream-retry", Status: common.ChannelStatusEnabled, Type: constant.ChannelTypeOpenAI, Group: "default", Models: "ws-billing", BaseURL: &upstream.URL, ModelMapping: &modelMapping}
+				second.SetSetting(dto.ChannelSettings{ResponsesWebSocketEnabled: true})
+				second.SetOtherSettings(dto.ChannelOtherSettings{AllowServiceTier: true})
+				require.NoError(t, model.DB.Create(second).Error)
+				require.NoError(t, model.DB.Create(&model.Ability{ChannelId: second.Id, Model: "ws-billing", Group: "default", Enabled: true}).Error)
+				t.Cleanup(func() {
+					require.NoError(t, model.DB.Where("channel_id = ?", second.Id).Delete(&model.Ability{}).Error)
+					require.NoError(t, model.DB.Delete(second).Error)
+				})
+			}
 			request, err := http.NewRequest(http.MethodPost, fixture.gatewayURL+"/v1/responses", strings.NewReader(`{"model":"ws-billing","input":"hello"}`))
 			require.NoError(t, err)
 			request.Header.Set("Authorization", "Bearer sk-"+fixture.token.Key)

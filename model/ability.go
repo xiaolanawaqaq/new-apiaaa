@@ -1,7 +1,6 @@
 package model
 
 import (
-	"errors"
 	"slices"
 	"sort"
 	"strings"
@@ -73,56 +72,16 @@ func GetAllEnableAbilities() []Ability {
 	return abilities
 }
 
-func getPriority(group string, model string, retry int) (int, error) {
-
-	var priorities []int
-	err := DB.Model(&Ability{}).
-		Select("DISTINCT(priority)").
-		Where(commonGroupCol+" = ? and model = ? and enabled = ?", group, model, true).
-		Order("priority DESC").              // 按优先级降序排序
-		Pluck("priority", &priorities).Error // Pluck用于将查询的结果直接扫描到一个切片中
-
-	if err != nil {
-		// 处理错误
-		return 0, err
-	}
-
-	if len(priorities) == 0 {
-		// 如果没有查询到优先级，则返回错误
-		return 0, errors.New("database consistency is broken")
-	}
-
-	// 确定要使用的优先级
-	var priorityToUse int
-	if retry >= len(priorities) {
-		// 如果重试次数大于优先级数，则使用最小的优先级
-		priorityToUse = priorities[len(priorities)-1]
-	} else {
-		priorityToUse = priorities[retry]
-	}
-	return priorityToUse, nil
-}
-
-func getChannelQuery(group string, model string, retry int) (*gorm.DB, error) {
-	maxPrioritySubQuery := DB.Model(&Ability{}).Select("MAX(priority)").Where(commonGroupCol+" = ? and model = ? and enabled = ?", group, model, true)
-	channelQuery := DB.Where(commonGroupCol+" = ? and model = ? and enabled = ? and priority = (?)", group, model, true, maxPrioritySubQuery)
-	if retry != 0 {
-		priority, err := getPriority(group, model, retry)
-		if err != nil {
-			return nil, err
-		} else {
-			channelQuery = DB.Where(commonGroupCol+" = ? and model = ? and enabled = ? and priority = ?", group, model, true, priority)
-		}
-	}
-
-	return channelQuery, nil
-}
-
+// GetChannel selects a channel from the database when the memory cache is
+// disabled. Channels in excludedChannelIds were already attempted by this
+// request and are never selected again, so a retry only reaches a channel not
+// yet tried; when every candidate has been attempted it returns (nil, nil).
 func GetChannel(
 	group string,
 	model string,
 	retry int,
 	filters []dto.ChannelFilter,
+	excludedChannelIds map[int]struct{},
 ) (*Channel, error) {
 	var abilities []Ability
 	err := DB.Where(commonGroupCol+" = ? and model = ? and enabled = ?", group, model, true).Order("priority DESC, weight DESC").Find(&abilities).Error
@@ -139,58 +98,88 @@ func GetChannel(
 		}
 		abilities = filterAbilitiesByConstraints(abilities, model, filters)
 	}
-	if len(abilities) > 0 {
-		priorities := make([]int64, 0)
-		seen := make(map[int64]bool)
-		for _, ability := range abilities {
-			priority := int64(0)
-			if ability.Priority != nil {
-				priority = *ability.Priority
-			}
-			if !seen[priority] {
-				seen[priority] = true
-				priorities = append(priorities, priority)
-			}
-		}
-		sort.Slice(priorities, func(i, j int) bool { return priorities[i] > priorities[j] })
-		if retry >= len(priorities) {
-			retry = len(priorities) - 1
-		}
-		targetPriority := priorities[retry]
-		abilities = lo.Filter(abilities, func(ability Ability, _ int) bool {
-			return ability.Priority == nil && targetPriority == 0 || ability.Priority != nil && *ability.Priority == targetPriority
-		})
+	if len(abilities) == 0 {
+		return nil, nil
 	}
-	channel := Channel{}
-	if len(abilities) > 0 {
-		channelsByID := make(map[int]*Channel, len(abilities))
-		channelIDs := make([]int, 0, len(abilities))
-		for _, ability := range abilities {
-			if !slices.Contains(channelIDs, ability.ChannelId) {
-				channelIDs = append(channelIDs, ability.ChannelId)
-			}
+
+	// The priority tiers come from the full candidate list, so the retry index
+	// still names the same tier; attempted channels are only dropped inside it.
+	priorities := make([]int64, 0)
+	seen := make(map[int64]bool)
+	for _, ability := range abilities {
+		priority := int64(0)
+		if ability.Priority != nil {
+			priority = *ability.Priority
 		}
-		var candidateChannels []Channel
-		if err := DB.Where("id IN ?", channelIDs).Find(&candidateChannels).Error; err != nil {
-			return nil, err
+		if !seen[priority] {
+			seen[priority] = true
+			priorities = append(priorities, priority)
 		}
-		for i := range candidateChannels {
-			channelsByID[candidateChannels[i].Id] = &candidateChannels[i]
+	}
+	sort.Slice(priorities, func(i, j int) bool { return priorities[i] > priorities[j] })
+	if retry >= len(priorities) {
+		retry = len(priorities) - 1
+	}
+
+	unusedAbilitiesByPriority := make(map[int64][]Ability)
+	for _, ability := range abilities {
+		if _, excluded := excludedChannelIds[ability.ChannelId]; excluded {
+			continue
 		}
-		weightSum := 0
-		for _, ability := range abilities {
-			weightSum += channelSelectionWeight(channelsByID[ability.ChannelId])
+		priority := int64(0)
+		if ability.Priority != nil {
+			priority = *ability.Priority
 		}
-		weight := common.GetRandomInt(weightSum)
-		for _, ability := range abilities {
-			weight -= channelSelectionWeight(channelsByID[ability.ChannelId])
-			if weight < 0 {
-				channel.Id = ability.ChannelId
+		unusedAbilitiesByPriority[priority] = append(unusedAbilitiesByPriority[priority], ability)
+	}
+
+	// The tier of the retry index may be used up; fall back to the lower tiers
+	// first, then to the higher ones, so a retry still reaches an unused channel.
+	var targetAbilities []Ability
+	for i := retry; i < len(priorities); i++ {
+		if candidates := unusedAbilitiesByPriority[priorities[i]]; len(candidates) > 0 {
+			targetAbilities = candidates
+			break
+		}
+	}
+	if len(targetAbilities) == 0 {
+		for i := retry - 1; i >= 0; i-- {
+			if candidates := unusedAbilitiesByPriority[priorities[i]]; len(candidates) > 0 {
+				targetAbilities = candidates
 				break
 			}
 		}
-	} else {
+	}
+	if len(targetAbilities) == 0 {
 		return nil, nil
+	}
+
+	channelIDs := make([]int, 0, len(targetAbilities))
+	for _, ability := range targetAbilities {
+		if !slices.Contains(channelIDs, ability.ChannelId) {
+			channelIDs = append(channelIDs, ability.ChannelId)
+		}
+	}
+	var candidateChannels []Channel
+	if err := DB.Where("id IN ?", channelIDs).Find(&candidateChannels).Error; err != nil {
+		return nil, err
+	}
+	channelsByID := make(map[int]*Channel, len(candidateChannels))
+	weightSum := 0
+	for i := range candidateChannels {
+		channelsByID[candidateChannels[i].Id] = &candidateChannels[i]
+	}
+	for _, ability := range targetAbilities {
+		weightSum += channelSelectionWeight(channelsByID[ability.ChannelId])
+	}
+	channel := Channel{}
+	weight := common.GetRandomInt(weightSum)
+	for _, ability := range targetAbilities {
+		weight -= channelSelectionWeight(channelsByID[ability.ChannelId])
+		if weight < 0 {
+			channel.Id = ability.ChannelId
+			break
+		}
 	}
 	err = DB.First(&channel, "id = ?", channel.Id).Error
 	return &channel, err
