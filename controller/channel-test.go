@@ -1164,8 +1164,8 @@ func runChannelTestTask(ctx context.Context, mode string, notify bool, report fu
 // channelProbeSummary 记录一次健康探测循环的结果，落到 system task 的
 // result 里供管理员查看。
 type channelProbeSummary struct {
-	Tested   int `json:"tested"`
-	Enabled  int `json:"enabled"`
+	Tested    int `json:"tested"`
+	Enabled   int `json:"enabled"`
 	Postponed int `json:"postponed"`
 }
 
