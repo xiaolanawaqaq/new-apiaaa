@@ -7881,6 +7881,24 @@
     "Temporarily failing channels (timeouts, 502/503/504, network errors) are auto-disabled after N consecutive failures. Balance-exhausted channels are disabled immediately.": "Temporarily failing channels (timeouts, 502/503/504, network errors) are auto-disabled after N consecutive failures. Balance-exhausted channels are disabled immediately.",
     "Training Data": "Training Data",
     "Unrecognized clients": "Unrecognized clients",
-    "View content": "View content"
+    "View content": "View content",
+    "Delete image": "Delete image",
+    "Failed to delete image": "Failed to delete image",
+    "Failed to load generated images": "Failed to load generated images",
+    "Generated Images": "Generated Images",
+    "Image deleted": "Image deleted",
+    "Images appear here after a user calls an image model, when the response carries the image or its link.": "Images appear here after a user calls an image model, when the response carries the image or its link.",
+    "Images users generated": "Images users generated",
+    "Images users generated with image models": "Images users generated with image models",
+    "Link only": "Link only",
+    "No generated images yet": "No generated images yet",
+    "Open original": "Open original",
+    "This removes the record and the stored file. It cannot be undone.": "This removes the record and the stored file. It cannot be undone.",
+    "View image": "View image",
+    "{{count}} images, {{size}} on disk": "{{count}} images, {{size}} on disk",
+    "Generated image retention (days)": "Generated image retention (days)",
+    "Images users generate are kept on this server for this many days, then deleted with their files. Zero keeps them until an administrator deletes them.": "Images users generate are kept on this server for this many days, then deleted with their files. Zero keeps them until an administrator deletes them.",
+    "Look up IP locations online": "Look up IP locations online",
+    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location."
   }
 }

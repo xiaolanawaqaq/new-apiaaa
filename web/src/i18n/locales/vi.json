@@ -7857,6 +7857,24 @@
     "Task pricing not configured": "Chưa cấu hình giá tác vụ",
     "Training Data": "Dữ liệu huấn luyện",
     "Unrecognized clients": "Máy khách chưa nhận diện",
-    "View content": "Xem nội dung"
+    "View content": "Xem nội dung",
+    "Delete image": "Xóa ảnh",
+    "Failed to delete image": "Xóa ảnh thất bại",
+    "Failed to load generated images": "Tải hình ảnh đã tạo thất bại",
+    "Generated Images": "Hình ảnh đã tạo",
+    "Image deleted": "Đã xóa ảnh",
+    "Images appear here after a user calls an image model, when the response carries the image or its link.": "Hình ảnh xuất hiện ở đây sau khi người dùng gọi mô hình tạo ảnh và phản hồi có chứa hình ảnh hoặc liên kết.",
+    "Images users generated": "Hình ảnh người dùng đã tạo",
+    "Images users generated with image models": "Hình ảnh người dùng tạo bằng mô hình tạo ảnh",
+    "Link only": "Chỉ có liên kết",
+    "No generated images yet": "Chưa có hình ảnh nào được tạo",
+    "Open original": "Mở ảnh gốc",
+    "This removes the record and the stored file. It cannot be undone.": "Thao tác này xóa bản ghi và tệp đã lưu, không thể hoàn tác.",
+    "View image": "Xem ảnh",
+    "{{count}} images, {{size}} on disk": "{{count}} ảnh, {{size}} trên đĩa",
+    "Generated image retention (days)": "Số ngày lưu hình ảnh đã tạo",
+    "Images users generate are kept on this server for this many days, then deleted with their files. Zero keeps them until an administrator deletes them.": "Hình ảnh người dùng tạo được lưu trên máy chủ này trong số ngày đó, sau đó xóa cùng tệp. Giá trị 0 nghĩa là lưu cho đến khi quản trị viên xóa.",
+    "Look up IP locations online": "Tra cứu vị trí IP trực tuyến",
+    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "Cơ sở dữ liệu ngoại tuyến trả lời hầu hết địa chỉ IPv4. Khi không có kết quả, ví dụ IPv6, địa chỉ sẽ được gửi tới ip-api.com. Tắt tùy chọn này để mọi IP chỉ nằm trên máy chủ này, khi đó sẽ không hiển thị vị trí."
   }
 }

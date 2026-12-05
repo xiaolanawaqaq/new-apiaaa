@@ -420,6 +420,8 @@ export type SecuritySettings = {
   SecureContentLogRawMode: boolean
   SecureContentLogRetentionHours: number
   SecureContentLogMaxBytes: number
+  GeneratedImageRetentionDays: number
+  IpLocationOnlineEnabled: boolean
 }
 
 export type UpstreamChannel = {

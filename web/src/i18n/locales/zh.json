@@ -7881,6 +7881,24 @@
     "Temporarily failing channels (timeouts, 502/503/504, network errors) are auto-disabled after N consecutive failures. Balance-exhausted channels are disabled immediately.": "临时性失败(超时、502/503/504、网络错误)的渠道连续失败 N 次后自动禁用;余额耗尽的渠道立即禁用。",
     "Training Data": "训练数据",
     "Unrecognized clients": "未识别客户端",
-    "View content": "查看内容"
+    "View content": "查看内容",
+    "Delete image": "删除图片",
+    "Failed to delete image": "删除图片失败",
+    "Failed to load generated images": "加载生图记录失败",
+    "Generated Images": "生图记录",
+    "Image deleted": "图片已删除",
+    "Images appear here after a user calls an image model, when the response carries the image or its link.": "用户调用生图模型、且响应里带有图片或图片链接后，就会出现在这里。",
+    "Images users generated": "用户生成的图片",
+    "Images users generated with image models": "用户用生图模型生成的图片",
+    "Link only": "仅链接",
+    "No generated images yet": "还没有生图记录",
+    "Open original": "打开原图",
+    "This removes the record and the stored file. It cannot be undone.": "会删除这条记录和已保存的文件，无法恢复。",
+    "View image": "查看图片",
+    "{{count}} images, {{size}} on disk": "共 {{count}} 张，占用 {{size}}",
+    "Generated image retention (days)": "生图保留天数",
+    "Images users generate are kept on this server for this many days, then deleted with their files. Zero keeps them until an administrator deletes them.": "用户生成的图片在这台服务器上保留这么多天，之后连文件一起删除。填 0 表示一直保留，直到管理员手动删除。",
+    "Look up IP locations online": "IP 归属地联网查询",
+    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "离线库能回答大部分 IPv4 地址。查不到时（比如 IPv6）会把地址发到 ip-api.com 查询。关掉后所有 IP 都不出这台服务器，查不到地址就不显示归属地。"
   }
 }

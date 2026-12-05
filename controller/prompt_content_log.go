@@ -39,6 +39,8 @@ func GetPromptSecurityOptions(c *gin.Context) {
 	retention := common.OptionMap[service.SecureContentLogRetentionOptionKey]
 	maxBytes := common.OptionMap[service.SecureContentLogMaxBytesOptionKey]
 	rawMode := common.OptionMap[service.SecureContentLogRawModeOptionKey]
+	imageRetention := common.OptionMap[service.GeneratedImageRetentionOptionKey]
+	ipOnline := common.OptionMap["IpLocationOnlineEnabled"]
 	common.OptionMapRWMutex.RUnlock()
 	if enabled == "" {
 		enabled = "false"
@@ -52,6 +54,12 @@ func GetPromptSecurityOptions(c *gin.Context) {
 	if rawMode == "" {
 		rawMode = "false"
 	}
+	if imageRetention == "" {
+		imageRetention = "0"
+	}
+	if ipOnline == "" {
+		ipOnline = "true"
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
@@ -61,6 +69,8 @@ func GetPromptSecurityOptions(c *gin.Context) {
 			{Key: service.SecureContentLogRetentionOptionKey, Value: retention},
 			{Key: service.SecureContentLogMaxBytesOptionKey, Value: maxBytes},
 			{Key: service.SecureContentLogRawModeOptionKey, Value: rawMode},
+			{Key: service.GeneratedImageRetentionOptionKey, Value: imageRetention},
+			{Key: "IpLocationOnlineEnabled", Value: ipOnline},
 		},
 	})
 }
@@ -131,6 +141,25 @@ func UpdatePromptSecurityOption(c *gin.Context) {
 			return
 		}
 		if err := model.UpdateOption(request.Key, strconv.Itoa(maxBytes)); err != nil {
+			common.ApiError(c, err)
+			return
+		}
+	case service.GeneratedImageRetentionOptionKey:
+		days, err := strconv.Atoi(strings.TrimSpace(value))
+		if err != nil || days < 0 || days > 3650 {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "GeneratedImageRetentionDays 必须是 0 到 3650 之间的整数"})
+			return
+		}
+		if err := model.UpdateOption(request.Key, strconv.Itoa(days)); err != nil {
+			common.ApiError(c, err)
+			return
+		}
+	case "IpLocationOnlineEnabled":
+		if !strings.EqualFold(value, "true") && !strings.EqualFold(value, "false") {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "IpLocationOnlineEnabled 必须是布尔值"})
+			return
+		}
+		if err := model.UpdateOption(request.Key, strings.ToLower(value)); err != nil {
 			common.ApiError(c, err)
 			return
 		}

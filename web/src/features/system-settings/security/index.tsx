@@ -44,6 +44,8 @@ const defaultSecuritySettings: SecuritySettings = {
   SecureContentLogRawMode: true,
   SecureContentLogRetentionHours: 72,
   SecureContentLogMaxBytes: 262144,
+  GeneratedImageRetentionDays: 0,
+  IpLocationOnlineEnabled: true,
 }
 
 export function SecuritySettings() {

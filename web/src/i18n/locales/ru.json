@@ -7857,6 +7857,24 @@
     "Task pricing not configured": "Тарификация задач не настроена",
     "Training Data": "Данные для обучения",
     "Unrecognized clients": "Неопознанные клиенты",
-    "View content": "Просмотреть контент"
+    "View content": "Просмотреть контент",
+    "Delete image": "Удалить изображение",
+    "Failed to delete image": "Не удалось удалить изображение",
+    "Failed to load generated images": "Не удалось загрузить сгенерированные изображения",
+    "Generated Images": "Сгенерированные изображения",
+    "Image deleted": "Изображение удалено",
+    "Images appear here after a user calls an image model, when the response carries the image or its link.": "Изображения появляются здесь после вызова пользователем модели изображений, если ответ содержит изображение или ссылку на него.",
+    "Images users generated": "Изображения, созданные пользователями",
+    "Images users generated with image models": "Изображения, созданные пользователями с помощью моделей изображений",
+    "Link only": "Только ссылка",
+    "No generated images yet": "Сгенерированных изображений пока нет",
+    "Open original": "Открыть оригинал",
+    "This removes the record and the stored file. It cannot be undone.": "Запись и сохранённый файл будут удалены без возможности отмены.",
+    "View image": "Открыть изображение",
+    "{{count}} images, {{size}} on disk": "Изображений: {{count}}, занято {{size}}",
+    "Generated image retention (days)": "Хранение сгенерированных изображений (дней)",
+    "Images users generate are kept on this server for this many days, then deleted with their files. Zero keeps them until an administrator deletes them.": "Изображения, созданные пользователями, хранятся на этом сервере указанное число дней, затем удаляются вместе с файлами. Ноль означает хранение до ручного удаления администратором.",
+    "Look up IP locations online": "Искать местоположение IP в интернете",
+    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "Автономная база отвечает для большинства адресов IPv4. Если ответа нет, например для IPv6, адрес отправляется на ip-api.com. Отключите, чтобы все IP оставались на этом сервере; тогда местоположение не показывается."
   }
 }

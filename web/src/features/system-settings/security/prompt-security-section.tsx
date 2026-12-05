@@ -62,6 +62,12 @@ const promptSecuritySchema = z.object({
       SECURE_CONTENT_LOG_MAX_BYTES_LIMIT,
       'Max bytes must not exceed 2097152'
     ),
+  GeneratedImageRetentionDays: z
+    .number()
+    .int()
+    .min(0, 'Retention must not be negative')
+    .max(3650, 'Retention must not exceed 3650 days'),
+  IpLocationOnlineEnabled: z.boolean(),
 })
 
 type PromptSecurityFormValues = z.infer<typeof promptSecuritySchema>
@@ -206,6 +212,59 @@ export function PromptSecuritySection({
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name='GeneratedImageRetentionDays'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Generated image retention (days)')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type='number'
+                      min='0'
+                      max='3650'
+                      step='1'
+                      value={field.value ?? 0}
+                      onChange={(e) =>
+                        field.onChange(
+                          Math.max(0, Number.parseInt(e.target.value, 10) || 0)
+                        )
+                      }
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    {t(
+                      'Images users generate are kept on this server for this many days, then deleted with their files. Zero keeps them until an administrator deletes them.'
+                    )}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name='IpLocationOnlineEnabled'
+              render={({ field }) => (
+                <SettingsSwitchItem>
+                  <SettingsSwitchContent>
+                    <FormLabel>{t('Look up IP locations online')}</FormLabel>
+                    <FormDescription>
+                      {t(
+                        'The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.'
+                      )}
+                    </FormDescription>
+                  </SettingsSwitchContent>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </SettingsSwitchItem>
               )}
             />
 

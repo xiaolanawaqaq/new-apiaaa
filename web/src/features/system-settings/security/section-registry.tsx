@@ -90,6 +90,8 @@ const SECURITY_SECTIONS = [
           SecureContentLogRetentionHours:
             settings.SecureContentLogRetentionHours,
           SecureContentLogMaxBytes: settings.SecureContentLogMaxBytes,
+          GeneratedImageRetentionDays: settings.GeneratedImageRetentionDays,
+          IpLocationOnlineEnabled: settings.IpLocationOnlineEnabled,
         }}
       />
     ),
