@@ -407,8 +407,11 @@ type SecureContentLogParams struct {
 	ModelName   string
 	RequestPath string
 	Direction   string
-	Content     string
-	Now         time.Time
+	// Headers is the request's headers encoded as a JSON object. It is stored
+	// with the request row; response rows leave it empty.
+	Headers string
+	Content string
+	Now     time.Time
 }
 
 func RecordSecureContentLog(params SecureContentLogParams) error {
@@ -439,6 +442,7 @@ func RecordSecureContentLog(params SecureContentLogParams) error {
 		RequestPath: params.RequestPath,
 		Direction:   params.Direction,
 		Raw:         rawMode,
+		Headers:     params.Headers,
 		Content:     model.LongText(content),
 	}
 	return model.CreatePromptContentLog(entry)
@@ -459,6 +463,7 @@ func RecordSecureRequestResponse(params SecureContentLogParams, requestValue, re
 		return err
 	}
 	params.Direction = model.PromptContentDirectionResponse
+	params.Headers = ""
 	params.Content = ExtractPromptText(responseValue)
 	if strings.TrimSpace(params.Content) == "" {
 		return nil

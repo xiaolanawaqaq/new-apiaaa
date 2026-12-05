@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { getLogContent } from '../../api'
+import { formatCapturedHeaders } from '../../lib/utils'
 
 export function TrainingSampleDialog(props: {
   requestId: string
@@ -42,6 +43,9 @@ export function TrainingSampleDialog(props: {
     meta: { errorToast: false },
   })
   const items = query.data?.data?.items ?? []
+  const requestHeaders = items.find(
+    (item) => item.direction === 'request'
+  )?.headers
   const sections = [
     { direction: 'request', label: t('Input content') },
     { direction: 'response', label: t('Output content') },
@@ -81,6 +85,17 @@ export function TrainingSampleDialog(props: {
               'Stored content may be truncated by the capture limit. Unrecorded or expired content cannot be recovered.'
             )}
           </p>
+          {requestHeaders && (
+            <section
+              aria-label={t('Request headers')}
+              className='min-w-0 space-y-2'
+            >
+              <h3 className='text-sm font-medium'>{t('Request headers')}</h3>
+              <pre className='bg-muted/30 max-h-80 overflow-auto rounded-md border p-3 text-xs leading-relaxed break-all whitespace-pre-wrap'>
+                {formatCapturedHeaders(requestHeaders)}
+              </pre>
+            </section>
+          )}
           {sections.map((section) => {
             const value =
               items.find((item) => item.direction === section.direction)

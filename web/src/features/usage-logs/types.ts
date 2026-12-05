@@ -211,6 +211,9 @@ export interface LogOtherData {
     // (client_agent) plus the truncated raw User-Agent. Admin only.
     client_agent?: string
     user_agent?: string
+    // Other addresses the request exposed besides the recorded IP (TCP peer,
+    // proxy chain, CDN headers). Admin only.
+    ip_info?: RequestIPInfo[]
     usage_billing_path?: UsageBillingPath | string
     channel_affinity?: ChannelAffinityInfo
     // Top-up audit fields (type=1, admin only)
@@ -616,7 +619,16 @@ export interface PromptContentLogItem {
   request_id: string
   model_name: string
   direction: 'request' | 'response'
+  // JSON object of the request headers, present on the request row only.
+  headers?: string
   content: string
+}
+
+// One IP the request exposed, with the identifiers of the places it came from
+// (client, remote, x-forwarded-for, ...).
+export interface RequestIPInfo {
+  ip: string
+  sources: string[]
 }
 
 export interface LogContentResponse {

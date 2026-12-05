@@ -286,3 +286,16 @@ export async function fetchLogsByCategory(
     ? await getAllTaskLogs(paramsWithFilter as GetTaskLogsParams)
     : await getUserTaskLogs(paramsWithFilter as GetTaskLogsParams)
 }
+
+/**
+ * Pretty-prints the stored request-header JSON so administrators can read it.
+ * The stored value is a JSON object of header name to values; text that is not
+ * valid JSON is returned verbatim.
+ */
+export function formatCapturedHeaders(value: string): string {
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2)
+  } catch {
+    return value
+  }
+}

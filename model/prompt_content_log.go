@@ -30,7 +30,10 @@ type PromptContentLog struct {
 	RequestPath string `json:"request_path" gorm:"type:varchar(255);index"`
 	Direction   string `json:"direction" gorm:"type:varchar(16);index"`
 	// Raw marks a row whose content is an unmodified request/response body.
-	Raw     bool     `json:"raw" gorm:"index"`
+	Raw bool `json:"raw" gorm:"index"`
+	// Headers keeps the request headers as a JSON object, verbatim, on the
+	// request row of the same request. Response rows leave it empty.
+	Headers string   `json:"headers,omitempty" gorm:"type:text"`
 	Content LongText `json:"content"`
 }
 
@@ -91,7 +94,7 @@ func MigratePromptContentLogs() error {
 		return errors.New("log database is unavailable")
 	}
 	if common.UsingLogDatabase(common.DatabaseTypeClickHouse) {
-		return LOG_DB.Exec(`CREATE TABLE IF NOT EXISTS prompt_content_logs (
+		if err := LOG_DB.Exec(`CREATE TABLE IF NOT EXISTS prompt_content_logs (
 			id UInt64 DEFAULT 0,
 			created_at Int64,
 			expires_at Int64,
@@ -105,10 +108,16 @@ func MigratePromptContentLogs() error {
 			request_path String DEFAULT '',
 			direction String DEFAULT '',
 			raw Bool DEFAULT false,
+			headers String DEFAULT '',
 			content String DEFAULT ''
 		) ENGINE = MergeTree()
 		PARTITION BY toYYYYMM(toDateTime(created_at))
-		ORDER BY (created_at, id)`).Error
+		ORDER BY (created_at, id)`).Error; err != nil {
+			return err
+		}
+		// Existing ClickHouse tables keep their old column set, so add the
+		// header column explicitly instead of relying on CREATE IF NOT EXISTS.
+		return LOG_DB.Exec("ALTER TABLE prompt_content_logs ADD COLUMN IF NOT EXISTS headers String DEFAULT ''").Error
 	}
 	return LOG_DB.AutoMigrate(&PromptContentLog{})
 }
