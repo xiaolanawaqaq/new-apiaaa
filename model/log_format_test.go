@@ -242,3 +242,27 @@ func TestLogFormattingPreservesLargeIntegerLexemes(t *testing.T) {
 		assert.Equal(t, unprivileged, adminLogs[0].Other)
 	})
 }
+
+// TestFormatUserLogsHidesIp proves a user's own log page and export never carry
+// the recorded address or its resolved location, which the operator keeps for
+// routing and abuse work.
+func TestFormatUserLogsHidesIp(t *testing.T) {
+	logs := []*Log{{
+		Id:         1,
+		Ip:         "203.0.113.10",
+		IpLocation: "中国 北京市",
+		Other:      common.MapToJsonStr(map[string]any{"admin_info": map[string]any{"upstream_relay_ip": "198.51.100.7"}}),
+	}}
+
+	formatUserLogs(logs, 0)
+
+	assert.Equal(t, "", logs[0].Ip)
+	assert.Equal(t, "", logs[0].IpLocation)
+	assert.NotContains(t, logs[0].Other, "198.51.100.7")
+
+	// The administrator list keeps the address it needs.
+	adminLogs := []*Log{{Id: 1, Ip: "203.0.113.10", IpLocation: "中国 北京市"}}
+	FormatAdminLogs(adminLogs)
+	assert.Equal(t, "203.0.113.10", adminLogs[0].Ip)
+	assert.Equal(t, "中国 北京市", adminLogs[0].IpLocation)
+}

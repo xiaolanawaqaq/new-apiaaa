@@ -140,9 +140,18 @@ func assignDisplayLogIds(logs []*Log, startIdx int) {
 	}
 }
 
+// hideLogIpForOwner clears the addressing of a log the owner is reading. The
+// address identifies the caller's network, which the operator records for
+// abuse and routing work; a user's own log page does not need it.
+func hideLogIpForOwner(log *Log) {
+	log.Ip = ""
+	log.IpLocation = ""
+}
+
 func formatUserLogs(logs []*Log, startIdx int) {
 	for i := range logs {
 		logs[i].ChannelName = ""
+		hideLogIpForOwner(logs[i])
 		logs[i].Other = formatLogOtherJSON(logs[i].Other, logOtherVisibilityUser)
 	}
 	assignDisplayLogIds(logs, startIdx)
@@ -678,6 +687,7 @@ func StreamUserLogs(ctx context.Context, userId int, filter LogFilter, fn func(*
 		count++
 		log.Id = count
 		log.ChannelName = ""
+		hideLogIpForOwner(log)
 		log.Other = formatLogOtherJSON(log.Other, logOtherVisibilityUser)
 		return fn(log)
 	})
