@@ -108,6 +108,7 @@ import {
   RequestPluginAdminSteps,
   RequestPluginRecord,
 } from '../request-plugin-record'
+import { RequestGeneratedImages } from './request-generated-images'
 import { DetailRow, DetailSection } from './log-detail-layout'
 
 // Maps a channel-update changed-field token (as recorded by the backend audit)
@@ -1496,6 +1497,11 @@ export function DetailsDialog(props: DetailsDialogProps) {
               loadIcons={props.isRoot}
             />
           </DetailSection>
+        ) : null}
+
+        {/* Images the request generated; the backend keeps them off the log row */}
+        {props.isAdmin && props.log.request_id ? (
+          <RequestGeneratedImages requestId={props.log.request_id} />
         ) : null}
 
         {/* Param override */}

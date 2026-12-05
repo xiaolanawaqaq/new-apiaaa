@@ -57,7 +57,15 @@ type secureContentCapture struct {
 	rawBody []byte
 	rawMode bool
 	params  service.SecureContentLogParams
+	// captureContent 表示本次是否写入安全内容日志；captureImages 表示是否把
+	// 响应里的图片存成生图记录。两者可以独立开启。
+	captureContent bool
+	captureImages  bool
 }
+
+// maxImageCaptureBytes 是生图响应需要缓存的字节上限。一张 1024x1024 的
+// base64 图片约 1.5MB，批量出图会更大，因此比内容日志的上限高。
+const maxImageCaptureBytes = 24 * 1024 * 1024
 
 // captureBufferSize 返回本次请求需要缓存的最大响应字节数。原始模式要保留
 // 完整响应体，因此使用更高的上限。
@@ -71,18 +79,31 @@ func captureBufferSize(rawMode bool) int {
 // beginSecureContentCapture 在 relay 入口包装 c.Writer。仅在安全内容日志开启
 // 且非 WebSocket 实时协议时生效；返回 nil 表示本次请求不做捕获。
 func beginSecureContentCapture(c *gin.Context, relayFormat types.RelayFormat) *secureContentCapture {
-	if relayFormat == types.RelayFormatOpenAIRealtime || !service.SecureContentLogEnabled() {
+	if relayFormat == types.RelayFormatOpenAIRealtime {
+		return nil
+	}
+	captureContent := service.SecureContentLogEnabled()
+	// 生图接口的响应本身就是图片，始终捕获；其他协议仅在内容日志开启时顺带
+	// 检查响应里是否带图（对话式生图模型会把图片链接放进正文）。
+	captureImages := relayFormat == types.RelayFormatOpenAIImage || captureContent
+	if !captureContent && !captureImages {
 		return nil
 	}
 	rawMode := service.SecureContentLogRawMode()
+	maxSize := captureBufferSize(rawMode)
+	if captureImages && maxSize < maxImageCaptureBytes {
+		maxSize = maxImageCaptureBytes
+	}
 	writer := &secureContentWriter{
 		ResponseWriter: c.Writer,
-		maxSize:        captureBufferSize(rawMode),
+		maxSize:        maxSize,
 	}
 	c.Writer = writer
 	capture := &secureContentCapture{
-		writer:  writer,
-		rawMode: rawMode,
+		writer:         writer,
+		rawMode:        rawMode,
+		captureContent: captureContent,
+		captureImages:  captureImages,
 		params: service.SecureContentLogParams{
 			UserID:    common.GetContextKeyInt(c, constant.ContextKeyUserId),
 			Username:  common.GetContextKeyString(c, constant.ContextKeyUserName),
@@ -112,8 +133,9 @@ func readRawRequestBody(c *gin.Context) []byte {
 	return body
 }
 
-// finishSecureContentCapture 在响应完全写出后记录请求与响应内容。relayInfo
-// 可能为 nil（请求在早期失败），此时仍记录已捕获的请求文本与错误响应。
+// finishSecureContentCapture 在响应完全写出后记录请求与响应内容，并把响应里
+// 的图片存成生图记录。relayInfo 可能为 nil（请求在早期失败），此时仍记录已
+// 捕获的请求文本与错误响应。
 func finishSecureContentCapture(c *gin.Context, capture *secureContentCapture, relayInfo *relaycommon.RelayInfo) {
 	if capture == nil {
 		return
@@ -125,6 +147,16 @@ func finishSecureContentCapture(c *gin.Context, capture *secureContentCapture, r
 	}
 	if c != nil && c.Request != nil && c.Request.URL != nil {
 		capture.params.RequestPath = c.Request.URL.Path
+	}
+
+	// 生图接口的响应本身就是要展示的内容，先取图，再决定日志正文留什么。
+	storedImages := 0
+	if capture.captureImages {
+		storedImages = storeResponseImages(c, capture, relayInfo)
+	}
+
+	if !capture.captureContent {
+		return
 	}
 
 	capture.params.Direction = model.PromptContentDirectionRequest
@@ -147,10 +179,41 @@ func finishSecureContentCapture(c *gin.Context, capture *secureContentCapture, r
 	} else {
 		capture.params.Content = service.ExtractResponseText(string(capture.writer.body))
 	}
+	// 图片已经存成文件，正文里不再保留整段 base64，否则一条日志会有上百万字符。
+	if storedImages > 0 {
+		capture.params.Content = service.RedactInlineImages(capture.params.Content)
+	}
 	if strings.TrimSpace(capture.params.Content) == "" {
 		return
 	}
 	if err := service.RecordSecureContentLog(capture.params); err != nil {
 		logger.LogWarn(c, "secure content log response record failed: "+err.Error())
 	}
+}
+
+// storeResponseImages 保存本次响应里的图片，返回保存的张数。
+func storeResponseImages(c *gin.Context, capture *secureContentCapture, relayInfo *relaycommon.RelayInfo) int {
+	images := service.ExtractImagesFromBody(capture.writer.body)
+	if len(images) == 0 {
+		return 0
+	}
+	prompt := service.ImagePromptText(capture.rawBody)
+	if prompt == "" {
+		prompt = capture.requestText
+	}
+	params := service.GeneratedImageParams{
+		UserId:    capture.params.UserID,
+		Username:  capture.params.Username,
+		TokenId:   capture.params.TokenID,
+		TokenName: c.GetString("token_name"),
+		ChannelId: capture.params.ChannelID,
+		ModelName: capture.params.ModelName,
+		RequestId: capture.params.RequestID,
+		Prompt:    prompt,
+	}
+	if err := service.StoreCapturedImages(params, images); err != nil {
+		logger.LogWarn(c, "generated image record failed: "+err.Error())
+		return 0
+	}
+	return len(images)
 }

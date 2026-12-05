@@ -662,6 +662,47 @@ export interface TrainingSamplesResponse {
   }
 }
 
+export interface GeneratedImage {
+  id: number
+  created_at: number
+  user_id: number
+  username: string
+  token_id: number
+  token_name: string
+  channel_id: number
+  model_name: string
+  request_id: string
+  prompt: string
+  source_url: string
+  mime_type: string
+  size_bytes: number
+  expires_at: number
+}
+
+export interface GeneratedImageFilters {
+  user_id?: number
+  username?: string
+  model_name?: string
+  start_timestamp?: number
+  end_timestamp?: number
+}
+
+export interface GeneratedImagesResponse {
+  success: boolean
+  message?: string
+  data?: GeneratedImage[] | { items: GeneratedImage[]; total: number }
+}
+
+export interface GeneratedImageStatsResponse {
+  success: boolean
+  message?: string
+  data?: {
+    total: number
+    total_bytes: number
+    folder: string
+  }
+}
+
 export interface GetLogsResponse {
   success: boolean
   message?: string

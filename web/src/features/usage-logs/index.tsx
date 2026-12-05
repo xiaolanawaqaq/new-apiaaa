@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
-import { FileText } from 'lucide-react'
+import { FileText, Image as ImageIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -28,7 +28,10 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CacheStatsDialog } from '@/features/system-settings/general/channel-affinity/cache-stats-dialog'
 import { useSidebarConfig } from '@/hooks/use-sidebar-config'
+import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store'
 
+import { GeneratedImagesView } from './components/dialogs/generated-images-view'
 import { TrainingDataView } from './components/dialogs/training-data-view'
 import { UserInfoDialog } from './components/dialogs/user-info-dialog'
 import {
@@ -76,7 +79,11 @@ function UsageLogsContent() {
     setAffinityDialogOpen,
   } = useUsageLogsContext()
   const { canManageScope, viewScope, setViewScope } = useLogsViewScope()
+  const isRootUser = useAuthStore(
+    (state) => state.auth.user?.role === ROLE.SUPER_ADMIN
+  )
   const [trainingOpen, setTrainingOpen] = useState(false)
+  const [imagesOpen, setImagesOpen] = useState(false)
   const tabNavGroups = useMemo<NavGroup[]>(
     () => [
       {
@@ -138,6 +145,16 @@ function UsageLogsContent() {
             <Button
               variant='outline'
               size='sm'
+              onClick={() => setImagesOpen(true)}
+            >
+              <ImageIcon aria-hidden='true' />
+              {t('Generated Images')}
+            </Button>
+          )}
+          {canManageScope && (
+            <Button
+              variant='outline'
+              size='sm'
               onClick={() => setTrainingOpen(true)}
             >
               <FileText aria-hidden='true' />
@@ -172,6 +189,19 @@ function UsageLogsContent() {
           </div>
         </SectionPageLayout.Content>
       </SectionPageLayout>
+
+      {canManageScope && (
+        <Dialog
+          open={imagesOpen}
+          onOpenChange={setImagesOpen}
+          title={t('Generated Images')}
+          description={t('Images users generated with image models')}
+          contentClassName='sm:max-w-6xl'
+          contentHeight='min(85dvh, 820px)'
+        >
+          {imagesOpen && <GeneratedImagesView isRoot={isRootUser} />}
+        </Dialog>
+      )}
 
       {canManageScope && (
         <Dialog

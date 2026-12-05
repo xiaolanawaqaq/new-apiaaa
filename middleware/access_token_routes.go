@@ -239,6 +239,12 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 
 	// router/api-router.go: /api/audit, /api/log, /api/data
 	"GET /api/audit/self":                       accessTokenScopeRule("usage:read"),
+	// Generated image records are part of the log review surfaces.
+	"GET /api/generated-images/":                accessTokenScopeRule("log:read"),
+	"GET /api/generated-images/stats":           accessTokenScopeRule("log:read"),
+	"GET /api/generated-images/by-request":      accessTokenScopeRule("log:read"),
+	"GET /api/generated-images/:id/file":        accessTokenScopeRule("log:read"),
+	"DELETE /api/generated-images/:id":          accessTokenAnyRule,
 	"GET /api/log/":                             accessTokenScopeRule("log:read"),
 	"GET /api/log/stat":                         accessTokenScopeRule("log:read"),
 	"GET /api/log/client_usage":                 accessTokenScopeRule("log:read"),

@@ -190,6 +190,8 @@ func InitOptionMap() {
 	common.OptionMap["SecureContentLogRetentionHours"] = "72"
 	common.OptionMap["SecureContentLogMaxBytes"] = strconv.Itoa(MaxPromptContentLogBytes)
 	common.OptionMap["SecureContentLogRawMode"] = "true"
+	common.OptionMap["IpLocationOnlineEnabled"] = "true"
+	common.OptionMap["GeneratedImageRetentionDays"] = "0"
 	common.OptionMap["AutomaticDisableKeywords"] = operation_setting.AutomaticDisableKeywordsToString()
 	common.OptionMap["AutomaticDisableStatusCodes"] = operation_setting.AutomaticDisableStatusCodesToString()
 	common.OptionMap["AutomaticRetryStatusCodes"] = operation_setting.AutomaticRetryStatusCodesToString()

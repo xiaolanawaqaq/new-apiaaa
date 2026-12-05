@@ -17,13 +17,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { api, getFreshAuthHeaders, type ApiRequestConfig } from '@/lib/api'
-import { createServerError } from '@/lib/server-error-message'
+import {
+  createServerError,
+  requireServerSuccess,
+} from '@/lib/server-error-message'
 
 import type { UsageLog } from './data/schema'
 import { buildQueryParams } from './lib/query-params'
 import { parseTaskArtifactsResponse } from './lib/task-artifacts'
 import type {
   ClientAgentLogsResponse,
+  GeneratedImageFilters,
+  GeneratedImagesResponse,
+  GeneratedImageStatsResponse,
   ClientAgentUsageResponse,
   ClientAgentUsageTrendResponse,
   GetLogsParams,
@@ -149,6 +155,33 @@ export async function getTrainingSamples(
     `/api/prompt-security/training-samples?${queryParams}`
   )
   return res.data
+}
+
+export async function getGeneratedImages(
+  params: GeneratedImageFilters & { p?: number; page_size?: number } = {}
+): Promise<GeneratedImagesResponse> {
+  const queryParams = buildQueryParams({ ...params })
+  const res = await api.get(`/api/generated-images/?${queryParams}`)
+  return res.data
+}
+
+export async function getRequestGeneratedImages(
+  requestId: string
+): Promise<GeneratedImagesResponse> {
+  const res = await api.get(
+    `/api/generated-images/by-request?request_id=${encodeURIComponent(requestId)}`
+  )
+  return res.data
+}
+
+export async function getGeneratedImageStats(): Promise<GeneratedImageStatsResponse> {
+  const res = await api.get('/api/generated-images/stats')
+  return res.data
+}
+
+export async function deleteGeneratedImage(id: number): Promise<void> {
+  const res = await api.delete(`/api/generated-images/${id}`)
+  requireServerSuccess(res.data)
 }
 
 export async function exportTrainingData(

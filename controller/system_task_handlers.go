@@ -45,7 +45,17 @@ func (systemTaskCleanupHandler) Run(ctx context.Context, task *model.SystemTask,
 	if err != nil {
 		status = model.SystemTaskStatusFailed
 	}
-	finishSystemTaskHandler(task, runnerID, status, map[string]int64{"deleted_count": deleted}, err)
+	// 生图记录超过保留天数后连同图片文件一起删除；未配置保留期时不动。
+	var removedImages int
+	if removed, removeErr := service.CleanupGeneratedImages(common.GetTimestamp(), 500); removeErr != nil {
+		common.SysError(common.LogText("generated image cleanup failed: %s", removeErr.Error()))
+	} else {
+		removedImages = removed
+	}
+	finishSystemTaskHandler(task, runnerID, status, map[string]int64{
+		"deleted_count":       deleted,
+		"deleted_image_count": int64(removedImages),
+	}, err)
 }
 
 // channelTestHandler runs the scheduled "test all channels" job. Enablement and
