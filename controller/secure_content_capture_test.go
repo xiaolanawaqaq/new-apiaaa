@@ -1,7 +1,11 @@
 package controller
 
 import (
+	"encoding/base64"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -129,4 +133,75 @@ func TestFinishSecureContentCaptureSkipsEmptyResponse(t *testing.T) {
 
 	// capture 为 nil 时是安全的 no-op。
 	finishSecureContentCapture(c, nil, nil)
+}
+
+// TestImageResponseIsStoredEvenWithoutContentLogging proves the image capture
+// is independent of the content-log switch: an image endpoint always keeps the
+// generated image, and the image is not written into the content log body.
+func TestImageResponseIsStoredEvenWithoutContentLogging(t *testing.T) {
+	setupSecureCaptureTest(t)
+	common.OptionMapRWMutex.Lock()
+	common.OptionMap[service.SecureContentLogEnabledOptionKey] = "false"
+	common.OptionMapRWMutex.Unlock()
+	folder := t.TempDir()
+	t.Setenv("GENERATED_IMAGE_FOLDER", folder)
+	require.NoError(t, model.DB.AutoMigrate(&model.GeneratedImage{}))
+
+	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 900)...)
+	inline := base64.StdEncoding.EncodeToString(png)
+	body := `{"created":1,"data":[{"b64_json":"` + inline + `"}]}`
+
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest("POST", "/v1/images/generations", strings.NewReader(`{"prompt":"a red fox"}`))
+	c.Set("token_name", "prod")
+	c.Set(common.RequestIdKey, "req-capture-1")
+
+	capture := beginSecureContentCapture(c, types.RelayFormatOpenAIImage)
+	require.NotNil(t, capture)
+	_, err := c.Writer.Write([]byte(body))
+	require.NoError(t, err)
+
+	finishSecureContentCapture(c, capture, &relaycommon.RelayInfo{
+		TokenId:         3,
+		OriginModelName: "gpt-image-2.6",
+		ChannelMeta:     &relaycommon.ChannelMeta{ChannelId: 6},
+	})
+
+	stored, total, err := model.ListGeneratedImages(model.GeneratedImageFilter{}, 0, 10)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, total)
+	require.Len(t, stored, 1)
+	assert.Equal(t, "req-capture-1", stored[0].RequestId)
+	assert.Equal(t, "prod", stored[0].TokenName)
+	assert.Equal(t, "a red fox", string(stored[0].Prompt))
+	assert.NotEmpty(t, stored[0].FilePath)
+
+	written, err := os.ReadFile(filepath.Join(folder, stored[0].FilePath))
+	require.NoError(t, err)
+	assert.Equal(t, png, written)
+
+	// The response itself must still reach the client unchanged.
+	assert.Equal(t, body, recorder.Body.String())
+}
+
+// TestFinishSecureContentCaptureSurvivesRequestWithoutChannel covers a request
+// that failed before a channel was chosen: RelayInfo carries no ChannelMeta, so
+// reading the promoted ChannelId would panic and take the whole request down.
+func TestFinishSecureContentCaptureSurvivesRequestWithoutChannel(t *testing.T) {
+	setupSecureCaptureTest(t)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest("POST", "/v1/images/generations", strings.NewReader(`{"prompt":"x"}`))
+	capture := beginSecureContentCapture(c, types.RelayFormatOpenAIImage)
+	require.NotNil(t, capture)
+	require.NoError(t, model.DB.AutoMigrate(&model.GeneratedImage{}))
+
+	finishSecureContentCapture(c, capture, &relaycommon.RelayInfo{TokenId: 3, OriginModelName: "gpt-image-2.6"})
+
+	// The response is still what the client got, and nothing was stored.
+	assert.Empty(t, recorder.Body.String())
+	_, total, err := model.ListGeneratedImages(model.GeneratedImageFilter{}, 0, 10)
+	require.NoError(t, err)
+	assert.Zero(t, total)
 }

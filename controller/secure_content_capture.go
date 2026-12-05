@@ -110,7 +110,8 @@ func beginSecureContentCapture(c *gin.Context, relayFormat types.RelayFormat) *s
 			RequestID: c.GetString(common.RequestIdKey),
 		},
 	}
-	if rawMode {
+	// 生图记录的提示词来自请求体，与内容日志开关无关。
+	if rawMode || captureImages {
 		capture.rawBody = readRawRequestBody(c)
 	}
 	return capture
@@ -119,6 +120,9 @@ func beginSecureContentCapture(c *gin.Context, relayFormat types.RelayFormat) *s
 // readRawRequestBody 读取原始请求体。body storage 由中间件提前缓存，读取失败
 // 不影响转发，只是本条日志缺少原始请求体。
 func readRawRequestBody(c *gin.Context) []byte {
+	if c == nil || c.Request == nil {
+		return nil
+	}
 	storage, err := common.GetBodyStorage(c)
 	if err != nil || storage == nil {
 		return nil
@@ -142,7 +146,11 @@ func finishSecureContentCapture(c *gin.Context, capture *secureContentCapture, r
 	}
 	if relayInfo != nil {
 		capture.params.TokenID = relayInfo.TokenId
-		capture.params.ChannelID = relayInfo.ChannelId
+		// ChannelId 来自内嵌的 *ChannelMeta：请求在选到渠道之前就失败时它是
+		// nil，直接取会 panic。
+		if relayInfo.ChannelMeta != nil {
+			capture.params.ChannelID = relayInfo.ChannelId
+		}
 		capture.params.ModelName = relayInfo.OriginModelName
 	}
 	if c != nil && c.Request != nil && c.Request.URL != nil {
