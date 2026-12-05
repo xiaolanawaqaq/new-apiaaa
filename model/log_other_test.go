@@ -116,10 +116,19 @@ func TestRecordRequestIpAddrsKeepsRelayAndForwardedClient(t *testing.T) {
 			// A trusted reseller forwards the client's address, so that becomes
 			// the recorded ip and the reseller is the extra hop.
 			name:         "trusted reseller",
+			trusted:      []string{"203.0.113.0/24"},
+			remoteAddr:   "203.0.113.10:4000",
+			forwardedFor: "198.51.100.7",
+			wantRelay:    "203.0.113.10",
+			wantChain:    "198.51.100.7",
+		},
+		{
+			// The Docker gateway is trusted and forwards the real client; a local
+			// proxy hop must not be reported as a relay.
+			name:         "local proxy hop",
 			trusted:      []string{"172.17.0.0/16"},
 			remoteAddr:   "172.17.0.1:4000",
 			forwardedFor: "198.51.100.7",
-			wantRelay:    "172.17.0.1",
 			wantChain:    "198.51.100.7",
 		},
 		{

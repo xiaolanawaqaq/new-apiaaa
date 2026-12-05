@@ -26,6 +26,16 @@ type RequestIpAddrs struct {
 	ForwardedFor string
 }
 
+// IsPublicIp reports whether ip is a globally routable address. Private,
+// loopback, link-local and unspecified addresses are local peers.
+func IsPublicIp(ip string) bool {
+	parsed := net.ParseIP(strings.TrimSpace(ip))
+	if parsed == nil {
+		return false
+	}
+	return !parsed.IsLoopback() && !parsed.IsPrivate() && !parsed.IsLinkLocalUnicast() && !parsed.IsUnspecified()
+}
+
 // RequestIpAddrsOf reads the addressing of a request without deciding which
 // address is authoritative; c.ClientIP() keeps doing that.
 func RequestIpAddrsOf(c *gin.Context) RequestIpAddrs {

@@ -89,10 +89,11 @@ func recordRequestIpAddrs(c *gin.Context, other *LogOther) {
 		return
 	}
 	addrs := common.RequestIpAddrsOf(c)
-	// Keep the connecting server whenever it is not already the recorded ip;
-	// for an untrusted reseller these are the same address and the row would
-	// only repeat itself.
-	if addrs.RelayIp != "" && addrs.RelayIp != addrs.ClientIp {
+	// Keep the connecting server whenever it is not already the recorded ip and
+	// it is a real remote peer. A private or loopback address is a local proxy
+	// (the Docker gateway, a reverse proxy on this host), never a reseller, so
+	// it would only add noise.
+	if addrs.RelayIp != "" && addrs.RelayIp != addrs.ClientIp && common.IsPublicIp(addrs.RelayIp) {
 		other.SetAdmin(common.LogOtherUpstreamRelayIpKey, addrs.RelayIp)
 	}
 	if addrs.ForwardedFor == "" {
