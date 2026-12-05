@@ -205,6 +205,10 @@ export interface LogOtherData {
     request_plugins?: RequestPluginAdminStep[]
     is_multi_key?: boolean
     multi_key_index?: number
+    // The server that connected to this instance, i.e. a reseller relay, and
+    // the X-Forwarded-For chain it passed. Admin only.
+    upstream_relay_ip?: string
+    forwarded_for?: string
     use_channel?: number[]
     local_count_tokens?: boolean
     // Calling client identity recorded by the relay: normalized product name

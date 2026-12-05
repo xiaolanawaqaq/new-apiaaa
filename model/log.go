@@ -80,6 +80,23 @@ type Log struct {
 	Other             string `json:"other"`
 }
 
+// recordRequestIpAddrs stores how a relayed request was addressed: the server
+// that connected here (a reseller's relay) and the chain it forwarded. The
+// reseller's own client address is in that chain, so an operator can tell the
+// relay from the end user.
+func recordRequestIpAddrs(c *gin.Context, other *LogOther) {
+	if other == nil {
+		return
+	}
+	addrs := common.RequestIpAddrsOf(c)
+	if addrs.RelayIp != "" && addrs.RelayIp != addrs.ClientIp {
+		other.SetAdmin(common.LogOtherUpstreamRelayIpKey, addrs.RelayIp)
+	}
+	if addrs.ForwardedFor != "" {
+		other.SetAdmin(common.LogOtherForwardedForKey, addrs.ForwardedFor)
+	}
+}
+
 // don't use iota, avoid change log type value
 const (
 	LogTypeUnknown = 0
@@ -283,6 +300,7 @@ func RecordErrorLog(c *gin.Context, userId int, channelId int, modelName string,
 	username := c.GetString("username")
 	requestId := c.GetString(common.RequestIdKey)
 	upstreamRequestId := c.GetString(common.UpstreamRequestIdKey)
+	recordRequestIpAddrs(c, other)
 	otherStr := other.JSONString()
 	// 所有请求都记录来源 IP，供管理员在使用日志中查看。
 	needRecordIp := true
@@ -347,6 +365,7 @@ func RecordConsumeLog(c *gin.Context, userId int, params RecordConsumeLogParams)
 	createdAt := common.GetTimestamp()
 	other := params.Other
 	content := other.setContent(params.Content)
+	recordRequestIpAddrs(c, other)
 	otherStr := other.JSONString()
 	// 所有请求都记录来源 IP，供管理员在使用日志中查看。
 	needRecordIp := true

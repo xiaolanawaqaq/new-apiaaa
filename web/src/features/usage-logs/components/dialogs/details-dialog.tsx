@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { TFunction } from 'i18next'
+import { useQuery } from '@tanstack/react-query'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -35,7 +35,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQuery } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import {
   Copy,
   Check,
@@ -77,8 +77,8 @@ import {
 } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
-import { AuditDetailFields } from '../../audit/components/audit-detail-fields'
 import { getLogContent } from '../../api'
+import { AuditDetailFields } from '../../audit/components/audit-detail-fields'
 import type { UsageLog } from '../../data/schema'
 import {
   parseLogOther,
@@ -108,8 +108,8 @@ import {
   RequestPluginAdminSteps,
   RequestPluginRecord,
 } from '../request-plugin-record'
-import { RequestGeneratedImages } from './request-generated-images'
 import { DetailRow, DetailSection } from './log-detail-layout'
+import { RequestGeneratedImages } from './request-generated-images'
 
 // Maps a channel-update changed-field token (as recorded by the backend audit)
 // to its i18n label key for display in the audit details.
@@ -592,7 +592,7 @@ function CapturedContentBlock(props: {
           )}
         </Button>
       </div>
-      <pre className='max-h-40 overflow-auto rounded border bg-background/60 p-2 text-xs leading-relaxed break-words whitespace-pre-wrap'>
+      <pre className='bg-background/60 max-h-40 overflow-auto rounded border p-2 text-xs leading-relaxed break-words whitespace-pre-wrap'>
         {props.value}
       </pre>
     </div>
@@ -1496,6 +1496,31 @@ export function DetailsDialog(props: DetailsDialogProps) {
               items={other.request_plugins}
               loadIcons={props.isRoot}
             />
+          </DetailSection>
+        ) : null}
+
+        {props.isAdmin &&
+        (other?.admin_info?.upstream_relay_ip ||
+          other?.admin_info?.forwarded_for) ? (
+          <DetailSection
+            icon={<Globe className='size-3.5' aria-hidden='true' />}
+            iconTone='chart-3'
+            label={t('Request source')}
+          >
+            {other?.admin_info?.upstream_relay_ip ? (
+              <DetailRow
+                label={t('Connected from (relay)')}
+                value={String(other.admin_info.upstream_relay_ip)}
+                mono
+              />
+            ) : null}
+            {other?.admin_info?.forwarded_for ? (
+              <DetailRow
+                label={t('X-Forwarded-For')}
+                value={String(other.admin_info.forwarded_for)}
+                mono
+              />
+            ) : null}
           </DetailSection>
         ) : null}
 

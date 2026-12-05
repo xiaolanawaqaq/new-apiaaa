@@ -7899,6 +7899,10 @@
     "Generated image retention (days)": "生图保留天数",
     "Images users generate are kept on this server for this many days, then deleted with their files. Zero keeps them until an administrator deletes them.": "用户生成的图片在这台服务器上保留这么多天，之后连文件一起删除。填 0 表示一直保留，直到管理员手动删除。",
     "Look up IP locations online": "IP 归属地联网查询",
-    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "离线库能回答大部分 IPv4 地址。查不到时（比如 IPv6）会把地址发到 ip-api.com 查询。关掉后所有 IP 都不出这台服务器，查不到地址就不显示归属地。"
+    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "离线库能回答大部分 IPv4 地址。查不到时（比如 IPv6）会把地址发到 ip-api.com 查询。关掉后所有 IP 都不出这台服务器，查不到地址就不显示归属地。",
+    "Connected from (relay)": "直连来源（中转站）",
+    "Request source": "请求来源",
+    "X-Forwarded-For": "转发链 X-Forwarded-For",
+    "via": "经"
   }
 }

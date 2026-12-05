@@ -7875,6 +7875,10 @@
     "Generated image retention (days)": "Conservation des images générées (jours)",
     "Images users generate are kept on this server for this many days, then deleted with their files. Zero keeps them until an administrator deletes them.": "Les images générées par les utilisateurs sont conservées ce nombre de jours sur ce serveur, puis supprimées avec leurs fichiers. Zéro les conserve jusqu’à suppression par un administrateur.",
     "Look up IP locations online": "Rechercher les localisations IP en ligne",
-    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "La base hors ligne répond pour la plupart des adresses IPv4. Sans réponse, par exemple pour IPv6, l’adresse est envoyée à ip-api.com. Désactivez cette option pour garder toutes les adresses IP sur ce serveur ; elles n’affichent alors aucune localisation."
+    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "La base hors ligne répond pour la plupart des adresses IPv4. Sans réponse, par exemple pour IPv6, l’adresse est envoyée à ip-api.com. Désactivez cette option pour garder toutes les adresses IP sur ce serveur ; elles n’affichent alors aucune localisation.",
+    "Connected from (relay)": "Connexion depuis (relais)",
+    "Request source": "Origine de la requête",
+    "X-Forwarded-For": "Chaîne X-Forwarded-For",
+    "via": "via"
   }
 }

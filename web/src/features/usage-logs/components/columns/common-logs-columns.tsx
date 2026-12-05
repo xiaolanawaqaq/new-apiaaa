@@ -674,6 +674,8 @@ export function useCommonLogsColumns(
             const { sensitiveVisible } = useUsageLogsContext()
             const ip = row.original.ip
             const location = row.original.ip_location
+            const relayIp = parseLogOther(row.original.other ?? '')?.admin_info
+              ?.upstream_relay_ip
             if (!ip) {
               return <span className='text-muted-foreground text-sm'>—</span>
             }
@@ -685,6 +687,14 @@ export function useCommonLogsColumns(
                 {location && (
                   <span className='text-muted-foreground/80 max-w-[160px] truncate text-[11px]'>
                     {location}
+                  </span>
+                )}
+                {relayIp && sensitiveVisible && (
+                  <span
+                    className='text-muted-foreground/70 max-w-[160px] truncate font-mono text-[10px]'
+                    title={relayIp}
+                  >
+                    {`${t('via')} ${relayIp}`}
                   </span>
                 )}
               </div>

@@ -7875,6 +7875,10 @@
     "Generated image retention (days)": "Хранение сгенерированных изображений (дней)",
     "Images users generate are kept on this server for this many days, then deleted with their files. Zero keeps them until an administrator deletes them.": "Изображения, созданные пользователями, хранятся на этом сервере указанное число дней, затем удаляются вместе с файлами. Ноль означает хранение до ручного удаления администратором.",
     "Look up IP locations online": "Искать местоположение IP в интернете",
-    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "Автономная база отвечает для большинства адресов IPv4. Если ответа нет, например для IPv6, адрес отправляется на ip-api.com. Отключите, чтобы все IP оставались на этом сервере; тогда местоположение не показывается."
+    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "Автономная база отвечает для большинства адресов IPv4. Если ответа нет, например для IPv6, адрес отправляется на ip-api.com. Отключите, чтобы все IP оставались на этом сервере; тогда местоположение не показывается.",
+    "Connected from (relay)": "Подключение от (ретранслятор)",
+    "Request source": "Источник запроса",
+    "X-Forwarded-For": "Цепочка X-Forwarded-For",
+    "via": "через"
   }
 }

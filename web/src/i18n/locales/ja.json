@@ -7875,6 +7875,10 @@
     "Generated image retention (days)": "生成画像の保存日数",
     "Images users generate are kept on this server for this many days, then deleted with their files. Zero keeps them until an administrator deletes them.": "ユーザーが生成した画像はこのサーバーに指定日数保存され、その後ファイルごと削除されます。0 の場合は管理者が削除するまで保存されます。",
     "Look up IP locations online": "IP の所在地をオンラインで検索",
-    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "オフラインのデータベースはほとんどの IPv4 アドレスに応答します。IPv6 などで応答がない場合は、アドレスが ip-api.com に送信されます。オフにするとすべての IP がこのサーバー内に留まり、所在地は表示されません。"
+    "The offline database answers most IPv4 addresses. When it has no answer, such as for IPv6, the address is sent to ip-api.com. Turn this off to keep every user IP on this server; those addresses then show no location.": "オフラインのデータベースはほとんどの IPv4 アドレスに応答します。IPv6 などで応答がない場合は、アドレスが ip-api.com に送信されます。オフにするとすべての IP がこのサーバー内に留まり、所在地は表示されません。",
+    "Connected from (relay)": "接続元（中継）",
+    "Request source": "リクエスト元",
+    "X-Forwarded-For": "転送チェーン X-Forwarded-For",
+    "via": "経由"
   }
 }
