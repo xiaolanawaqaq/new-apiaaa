@@ -666,6 +666,23 @@ export function useCommonLogsColumns(
               </button>
             )
           },
+        },
+        {
+          accessorKey: 'ip',
+          header: 'IP',
+          cell: function IpCell({ row }) {
+            const { sensitiveVisible } = useUsageLogsContext()
+            const ip = row.original.ip
+            if (!ip) {
+              return <span className='text-muted-foreground text-sm'>—</span>
+            }
+            return (
+              <span className='text-muted-foreground font-mono text-xs'>
+                {sensitiveVisible ? ip : '••••'}
+              </span>
+            )
+          },
+          meta: { label: 'IP', mobileHidden: true },
         }
       )
     }
