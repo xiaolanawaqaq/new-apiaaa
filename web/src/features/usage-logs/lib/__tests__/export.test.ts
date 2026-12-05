@@ -157,6 +157,17 @@ describe('usage log CSV export', () => {
     expect(row.at(-1)).toBe('充值 $5')
   })
 
+  test('IP cell adds the IP location when the server sent one', async () => {
+    const t = await chineseTranslator()
+    const row = getLogCsvRow(
+      { ...consumeLog, ip_location: '中国 湖北省 襄阳市 电信' },
+      false,
+      t
+    )
+    expect(row).toContain('203.0.113.9 (中国 湖北省 襄阳市 电信)')
+    expect(getLogCsvRow(consumeLog, false, t)).toContain('203.0.113.9')
+  })
+
   test('cells are quoted and text that starts a formula stays text', () => {
     expect(
       toCsvLine(['=HYPERLINK("x")', '-12.5', '+cmd', 'a"b', 'two\nlines'])

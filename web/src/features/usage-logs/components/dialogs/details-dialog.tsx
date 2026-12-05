@@ -719,7 +719,9 @@ export function DetailsDialog(props: DetailsDialogProps) {
         },
         props.log.ip && {
           label: t('IP Address'),
-          value: props.log.ip,
+          value: props.log.ip_location
+            ? `${props.log.ip} (${props.log.ip_location})`
+            : props.log.ip,
         },
         other?.user_agent && {
           label: t('User Agent'),
@@ -854,6 +856,11 @@ export function DetailsDialog(props: DetailsDialogProps) {
                 <span className='flex items-center gap-1'>
                   <Globe className='size-3 text-amber-500' aria-hidden='true' />
                   {props.log.ip}
+                  {props.log.ip_location && (
+                    <span className='text-muted-foreground font-sans'>
+                      {props.log.ip_location}
+                    </span>
+                  )}
                 </span>
               }
               mono

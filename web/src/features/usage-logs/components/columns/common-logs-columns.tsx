@@ -673,13 +673,21 @@ export function useCommonLogsColumns(
           cell: function IpCell({ row }) {
             const { sensitiveVisible } = useUsageLogsContext()
             const ip = row.original.ip
+            const location = row.original.ip_location
             if (!ip) {
               return <span className='text-muted-foreground text-sm'>—</span>
             }
             return (
-              <span className='text-muted-foreground font-mono text-xs'>
-                {sensitiveVisible ? ip : '••••'}
-              </span>
+              <div className='flex flex-col leading-tight'>
+                <span className='text-muted-foreground font-mono text-xs'>
+                  {sensitiveVisible ? ip : '••••'}
+                </span>
+                {location && (
+                  <span className='text-muted-foreground/80 max-w-[160px] truncate text-[11px]'>
+                    {location}
+                  </span>
+                )}
+              </div>
             )
           },
           meta: { label: 'IP', mobileHidden: true },

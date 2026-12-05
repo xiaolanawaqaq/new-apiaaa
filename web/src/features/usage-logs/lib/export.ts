@@ -88,7 +88,7 @@ export function getLogCsvRow(
     usage ? String(cacheWrite) : '',
     usage ? formatLogQuota(log.quota ?? 0) : '',
     isTimingLogType(log.type) ? `${log.use_time ?? 0}s` : '',
-    log.ip ?? '',
+    log.ip_location ? `${log.ip} (${log.ip_location})` : (log.ip ?? ''),
     log.request_id ?? '',
     renderLogContent(other, t) ?? log.content ?? '',
   ]

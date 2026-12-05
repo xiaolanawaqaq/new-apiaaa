@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/iplocation"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
@@ -66,6 +67,7 @@ func GetAllLogs(c *gin.Context) {
 	} else {
 		model.FormatRootLogs(logs)
 	}
+	fillLogIpLocations(logs)
 	pageInfo.SetTotal(int(total))
 	pageInfo.SetItems(logs)
 	common.ApiSuccess(c, pageInfo)
@@ -88,6 +90,7 @@ func GetUserLogs(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	fillLogIpLocations(logs)
 	pageInfo.SetTotal(int(total))
 	pageInfo.SetItems(logs)
 	common.ApiSuccess(c, pageInfo)
@@ -141,6 +144,9 @@ func exportLogs(c *gin.Context, all bool) {
 
 	count := 0
 	writeLog := func(log *model.Log) error {
+		if log.Ip != "" {
+			log.IpLocation = iplocation.Lookup(log.Ip)
+		}
 		line, err := common.Marshal(log)
 		if err != nil {
 			return err
@@ -167,6 +173,15 @@ func exportLogs(c *gin.Context, all bool) {
 		return
 	}
 	common.ApiSuccess(c, gin.H{"count": count})
+}
+
+// fillLogIpLocations adds the place of each log's IP for display.
+func fillLogIpLocations(logs []*model.Log) {
+	for _, log := range logs {
+		if log != nil && log.Ip != "" {
+			log.IpLocation = iplocation.Lookup(log.Ip)
+		}
+	}
 }
 
 // Deprecated: SearchAllLogs 已废弃，前端未使用该接口。
