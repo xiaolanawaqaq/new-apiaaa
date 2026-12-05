@@ -199,6 +199,11 @@ export type RequestPluginAdminStep = {
   findings?: { rule: string; category?: string; count: number }[]
 }
 
+export interface RequestIPInfo {
+  ip: string
+  sources: string[]
+}
+
 export interface LogOtherData {
   admin_info?: {
     request_policy?: PolicyEvent[]
@@ -219,6 +224,9 @@ export interface LogOtherData {
     // Request headers captured for diagnostics; credential headers are dropped
     // by the backend. Admin only.
     request_headers?: Record<string, string>
+    // Other addresses the request exposed besides the recorded IP (TCP peer,
+    // proxy chain, CDN headers). Admin only.
+    ip_info?: RequestIPInfo[]
     usage_billing_path?: UsageBillingPath | string
     channel_affinity?: ChannelAffinityInfo
     // Top-up audit fields (type=1, admin only)
@@ -624,9 +632,13 @@ export interface PromptContentLogItem {
   request_id: string
   model_name: string
   direction: 'request' | 'response'
+  // JSON object of the request headers, present on the request row only.
+  headers?: string
   content: string
 }
 
+// One IP the request exposed, with the identifiers of the places it came from
+// (client, remote, x-forwarded-for, ...).
 export interface LogContentResponse {
   success: boolean
   message?: string

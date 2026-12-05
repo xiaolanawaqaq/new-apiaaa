@@ -97,6 +97,7 @@ import {
 } from '../../lib/format'
 import { buildQuotaAuditOperation } from '../../lib/quota-audit-operation'
 import {
+  formatCapturedHeaders,
   getLogTypeConfig,
   isPerCallBilling,
   isTimingLogType,
@@ -553,6 +554,7 @@ function useLogContentQuery(requestId: string | undefined) {
       return {
         request: items.find((item) => item.direction === 'request')?.content,
         response: items.find((item) => item.direction === 'response')?.content,
+        headers: items.find((item) => item.direction === 'request')?.headers,
       }
     },
     enabled: !!requestId,
@@ -760,6 +762,11 @@ export function DetailsDialog(props: DetailsDialogProps) {
   )
   const capturedRequest = contentQuery.data?.request
   const capturedResponse = contentQuery.data?.response
+  const capturedHeaders = contentQuery.data?.headers
+  const otherIPs =
+    props.isAdmin && Array.isArray(other?.admin_info?.ip_info)
+      ? other.admin_info.ip_info
+      : []
 
   return (
     <Dialog
@@ -862,15 +869,37 @@ export function DetailsDialog(props: DetailsDialogProps) {
             <DetailRow
               label={t('IP Address')}
               value={
-                <span className='flex items-center gap-1'>
-                  <Globe className='size-3 text-amber-500' aria-hidden='true' />
-                  {props.log.ip}
-                  {props.log.ip_location && (
-                    <span className='text-muted-foreground font-sans'>
-                      {props.log.ip_location}
-                    </span>
+                <div className='min-w-0 space-y-1'>
+                  <span className='flex items-center gap-1'>
+                    <Globe
+                      className='size-3 text-amber-500'
+                      aria-hidden='true'
+                    />
+                    {props.log.ip}
+                    {props.log.ip_location && (
+                      <span className='text-muted-foreground font-sans'>
+                        {props.log.ip_location}
+                      </span>
+                    )}
+                  </span>
+                  {otherIPs.length > 0 && (
+                    <div className='space-y-0.5'>
+                      <span className='text-muted-foreground text-[11px]'>
+                        {t('Other source IPs')}
+                      </span>
+                      {otherIPs.map((info) => (
+                        <div
+                          key={info.ip}
+                          className='text-muted-foreground text-[11px]'
+                        >
+                          <span className='text-foreground'>{info.ip}</span>
+                          {info.sources.length > 0 &&
+                            ` · ${info.sources.join(', ')}`}
+                        </div>
+                      ))}
+                    </div>
                   )}
-                </span>
+                </div>
               }
               mono
             />
@@ -913,26 +942,35 @@ export function DetailsDialog(props: DetailsDialogProps) {
           )}
         </div>
 
-        {/* Captured request/response text (admin only) */}
-        {props.isAdmin && (capturedRequest || capturedResponse) && (
-          <DetailSection
-            icon={<Info className='size-3.5' aria-hidden='true' />}
-            label={t('Captured content')}
-          >
-            <CapturedContentBlock
-              label={t('Input content')}
-              value={capturedRequest}
-              copiedText={copiedText}
-              onCopy={copyToClipboard}
-            />
-            <CapturedContentBlock
-              label={t('Output content')}
-              value={capturedResponse}
-              copiedText={copiedText}
-              onCopy={copyToClipboard}
-            />
-          </DetailSection>
-        )}
+        {/* Captured request/response text and request headers (admin only) */}
+        {props.isAdmin &&
+          (capturedRequest || capturedResponse || capturedHeaders) && (
+            <DetailSection
+              icon={<Info className='size-3.5' aria-hidden='true' />}
+              label={t('Captured content')}
+            >
+              <CapturedContentBlock
+                label={t('Request headers')}
+                value={
+                  capturedHeaders ? formatCapturedHeaders(capturedHeaders) : ''
+                }
+                copiedText={copiedText}
+                onCopy={copyToClipboard}
+              />
+              <CapturedContentBlock
+                label={t('Input content')}
+                value={capturedRequest}
+                copiedText={copiedText}
+                onCopy={copyToClipboard}
+              />
+              <CapturedContentBlock
+                label={t('Output content')}
+                value={capturedResponse}
+                copiedText={copiedText}
+                onCopy={copyToClipboard}
+              />
+            </DetailSection>
+          )}
 
         {/* Request conversion (admin only, not for refund) */}
         {showConversion && (

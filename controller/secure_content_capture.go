@@ -53,6 +53,8 @@ func (w *secureContentWriter) Unwrap() http.ResponseWriter {
 type secureContentCapture struct {
 	writer      *secureContentWriter
 	requestText string
+	// requestHeaders 是请求头的 JSON 编码，已去掉凭证类请求头。
+	requestHeaders string
 	// rawBody 是原始请求体（JSON），仅在原始模式（训练数据）下采集。
 	rawBody []byte
 	rawMode bool
@@ -114,7 +116,28 @@ func beginSecureContentCapture(c *gin.Context, relayFormat types.RelayFormat) *s
 	if rawMode || captureImages {
 		capture.rawBody = readRawRequestBody(c)
 	}
+	if captureContent && c.Request != nil {
+		capture.requestHeaders = encodeRequestHeaders(c.Request)
+	}
 	return capture
+}
+
+// encodeRequestHeaders 把值得保留的请求头编码成 JSON 对象。凭证类请求头
+// （Authorization、Cookie、x-api-key 等）一律不写库，只看客户端配置。
+// 编码失败时返回空串，只影响这条日志的头信息，不影响请求本身。
+func encodeRequestHeaders(request *http.Request) string {
+	if request == nil {
+		return ""
+	}
+	headers := service.CaptureRequestHeaders(request)
+	if len(headers) == 0 {
+		return ""
+	}
+	encoded, err := common.Marshal(headers)
+	if err != nil {
+		return ""
+	}
+	return string(encoded)
 }
 
 // readRawRequestBody 读取原始请求体。body storage 由中间件提前缓存，读取失败
@@ -168,6 +191,7 @@ func finishSecureContentCapture(c *gin.Context, capture *secureContentCapture, r
 	}
 
 	capture.params.Direction = model.PromptContentDirectionRequest
+	capture.params.Headers = capture.requestHeaders
 	if capture.rawMode {
 		capture.params.Content = string(capture.rawBody)
 	} else {
@@ -181,6 +205,7 @@ func finishSecureContentCapture(c *gin.Context, capture *secureContentCapture, r
 	}
 
 	capture.params.Direction = model.PromptContentDirectionResponse
+	capture.params.Headers = ""
 	if capture.rawMode {
 		// 原始模式保留完整响应体（流式即原始 SSE 文本），便于后续解析成训练样本。
 		capture.params.Content = string(capture.writer.body)

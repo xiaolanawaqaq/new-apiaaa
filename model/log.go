@@ -96,6 +96,11 @@ func recordRequestIpAddrs(c *gin.Context, other *LogOther) {
 	if addrs.RelayIp != "" && addrs.RelayIp != addrs.ClientIp && common.IsPublicIp(addrs.RelayIp) {
 		other.SetAdmin(common.LogOtherUpstreamRelayIpKey, addrs.RelayIp)
 	}
+	// Every other address the request exposes, with the header it came from, so
+	// an operator can follow a CDN or a chain of resellers.
+	if extras := common.CollectExtraRequestIPs(c, addrs.ClientIp); len(extras) > 0 {
+		other.SetAdmin(common.LogOtherIpInfoKey, extras)
+	}
 	if addrs.ForwardedFor == "" {
 		return
 	}
@@ -319,32 +324,28 @@ func RecordErrorLog(c *gin.Context, userId int, channelId int, modelName string,
 	username := c.GetString("username")
 	requestId := c.GetString(common.RequestIdKey)
 	upstreamRequestId := c.GetString(common.UpstreamRequestIdKey)
+	// 所有请求都记录来源 IP，供管理员在使用日志中查看。日志只存一个 IP，
+	// 代理链上的其它地址放进 admin_info，普通用户看不到。
+	clientIP := c.ClientIP()
 	recordRequestIpAddrs(c, other)
 	otherStr := other.JSONString()
-	// 所有请求都记录来源 IP，供管理员在使用日志中查看。
-	needRecordIp := true
 	log := &Log{
-		UserId:           userId,
-		Username:         username,
-		CreatedAt:        common.GetTimestamp(),
-		Type:             LogTypeError,
-		Content:          content,
-		PromptTokens:     0,
-		CompletionTokens: 0,
-		TokenName:        tokenName,
-		ModelName:        modelName,
-		Quota:            0,
-		ChannelId:        channelId,
-		TokenId:          tokenId,
-		UseTime:          useTimeSeconds,
-		IsStream:         isStream,
-		Group:            group,
-		Ip: func() string {
-			if needRecordIp {
-				return c.ClientIP()
-			}
-			return ""
-		}(),
+		UserId:            userId,
+		Username:          username,
+		CreatedAt:         common.GetTimestamp(),
+		Type:              LogTypeError,
+		Content:           content,
+		PromptTokens:      0,
+		CompletionTokens:  0,
+		TokenName:         tokenName,
+		ModelName:         modelName,
+		Quota:             0,
+		ChannelId:         channelId,
+		TokenId:           tokenId,
+		UseTime:           useTimeSeconds,
+		IsStream:          isStream,
+		Group:             group,
+		Ip:                clientIP,
 		RequestId:         requestId,
 		UpstreamRequestId: upstreamRequestId,
 		Other:             otherStr,
@@ -384,32 +385,28 @@ func RecordConsumeLog(c *gin.Context, userId int, params RecordConsumeLogParams)
 	createdAt := common.GetTimestamp()
 	other := params.Other
 	content := other.setContent(params.Content)
+	// 所有请求都记录来源 IP，供管理员在使用日志中查看。日志只存一个 IP，
+	// 代理链上的其它地址放进 admin_info，普通用户看不到。
+	clientIP := c.ClientIP()
 	recordRequestIpAddrs(c, other)
 	otherStr := other.JSONString()
-	// 所有请求都记录来源 IP，供管理员在使用日志中查看。
-	needRecordIp := true
 	log := &Log{
-		UserId:           userId,
-		Username:         username,
-		CreatedAt:        createdAt,
-		Type:             LogTypeConsume,
-		Content:          content,
-		PromptTokens:     params.PromptTokens,
-		CompletionTokens: params.CompletionTokens,
-		TokenName:        params.TokenName,
-		ModelName:        params.ModelName,
-		Quota:            params.Quota,
-		ChannelId:        params.ChannelId,
-		TokenId:          params.TokenId,
-		UseTime:          params.UseTimeSeconds,
-		IsStream:         params.IsStream,
-		Group:            params.Group,
-		Ip: func() string {
-			if needRecordIp {
-				return c.ClientIP()
-			}
-			return ""
-		}(),
+		UserId:            userId,
+		Username:          username,
+		CreatedAt:         createdAt,
+		Type:              LogTypeConsume,
+		Content:           content,
+		PromptTokens:      params.PromptTokens,
+		CompletionTokens:  params.CompletionTokens,
+		TokenName:         params.TokenName,
+		ModelName:         params.ModelName,
+		Quota:             params.Quota,
+		ChannelId:         params.ChannelId,
+		TokenId:           params.TokenId,
+		UseTime:           params.UseTimeSeconds,
+		IsStream:          params.IsStream,
+		Group:             params.Group,
+		Ip:                clientIP,
 		RequestId:         requestId,
 		UpstreamRequestId: upstreamRequestId,
 		Other:             otherStr,

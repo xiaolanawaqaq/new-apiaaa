@@ -83,6 +83,11 @@ func TestFinishSecureContentCaptureRecordsBothDirections(t *testing.T) {
 	setupSecureCaptureTest(t)
 	recorder := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest("POST", "/v1/chat/completions", nil)
+	c.Request.Header.Set("X-Test-Header", "abc")
+	c.Request.Header.Set("X-Multi", "one")
+	c.Request.Header.Add("X-Multi", "two")
+	c.Request.Header.Set("Authorization", "Bearer sk-secret")
 	capture := beginSecureContentCapture(c, types.RelayFormatOpenAI)
 	require.NotNil(t, capture)
 
@@ -107,9 +112,15 @@ func TestFinishSecureContentCaptureRecordsBothDirections(t *testing.T) {
 		if entry.Direction == model.PromptContentDirectionRequest {
 			requests++
 			assert.Contains(t, entry.Content, "hello api")
+			// 请求头保存在 request 行，多值头合并成一个值，凭证类头不入库。
+			assert.Contains(t, entry.Headers, `"x-test-header":"abc"`)
+			assert.Contains(t, entry.Headers, `"x-multi":"one, two"`)
+			assert.NotContains(t, entry.Headers, "authorization")
+			assert.NotContains(t, entry.Headers, "sk-secret")
 		} else {
 			responses++
 			assert.Equal(t, "hi there", string(entry.Content))
+			assert.Empty(t, entry.Headers)
 		}
 	}
 	assert.Equal(t, 1, requests)
