@@ -7879,6 +7879,9 @@
     "Connected from (relay)": "Подключение от (ретранслятор)",
     "Request source": "Источник запроса",
     "X-Forwarded-For": "Цепочка X-Forwarded-For",
-    "via": "через"
+    "via": "через",
+    "Request headers ({{count}})": "Заголовки запроса ({{count}})",
+    "Forwarded client IP": "Переданный IP клиента",
+    "user": "пользователь"
   }
 }

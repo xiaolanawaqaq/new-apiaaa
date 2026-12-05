@@ -80,20 +80,29 @@ type Log struct {
 	Other             string `json:"other"`
 }
 
-// recordRequestIpAddrs stores how a relayed request was addressed: the server
-// that connected here (a reseller's relay) and the chain it forwarded. The
-// reseller's own client address is in that chain, so an operator can tell the
-// relay from the end user.
+// recordRequestIpAddrs stores how a relayed request was addressed. When a
+// reseller forwards its users' traffic, the recorded ip is the reseller's
+// server and the chain it sent names the people behind it, so the operator can
+// tell the relay apart from the end user.
 func recordRequestIpAddrs(c *gin.Context, other *LogOther) {
 	if other == nil {
 		return
 	}
 	addrs := common.RequestIpAddrsOf(c)
+	// Keep the connecting server whenever it is not already the recorded ip;
+	// for an untrusted reseller these are the same address and the row would
+	// only repeat itself.
 	if addrs.RelayIp != "" && addrs.RelayIp != addrs.ClientIp {
 		other.SetAdmin(common.LogOtherUpstreamRelayIpKey, addrs.RelayIp)
 	}
-	if addrs.ForwardedFor != "" {
-		other.SetAdmin(common.LogOtherForwardedForKey, addrs.ForwardedFor)
+	if addrs.ForwardedFor == "" {
+		return
+	}
+	other.SetAdmin(common.LogOtherForwardedForKey, addrs.ForwardedFor)
+	// The leftmost hop is the client the reseller claims; it differs from the
+	// recorded ip only when this server trusts the reseller.
+	if addrs.ForwardedIp != "" && addrs.ForwardedIp != addrs.ClientIp {
+		other.SetAdmin(common.LogOtherForwardedClientKey, addrs.ForwardedIp)
 	}
 }
 

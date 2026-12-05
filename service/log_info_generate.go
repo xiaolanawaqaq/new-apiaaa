@@ -84,6 +84,12 @@ func appendClientAgentAdminInfo(ctx *gin.Context, other *model.LogOther) {
 		other.SetAdmin("client_agent", label)
 	}
 	other.SetAdmin("user_agent", rawUserAgent)
+
+	// 请求头能看出调用方具体配置（如 anthropic-version、HTTP-Referer、
+	// OpenAI-Beta），凭证类头不采集。
+	if headers := CaptureRequestHeaders(ctx.Request); headers != nil {
+		other.SetAdmin("request_headers", headers)
+	}
 }
 
 // AppendRelayLogAdminInfo records relay routing and conversion diagnostics in

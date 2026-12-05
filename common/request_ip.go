@@ -12,6 +12,7 @@ import (
 const (
 	LogOtherUpstreamRelayIpKey = "upstream_relay_ip"
 	LogOtherForwardedForKey    = "forwarded_for"
+	LogOtherForwardedClientKey = "forwarded_client_ip"
 )
 
 // RequestIpAddrs describes where a request came from. RelayIp is the address

@@ -110,6 +110,7 @@ import {
 } from '../request-plugin-record'
 import { DetailRow, DetailSection } from './log-detail-layout'
 import { RequestGeneratedImages } from './request-generated-images'
+import { RequestHeadersRow } from './request-headers-row'
 
 // Maps a channel-update changed-field token (as recorded by the backend audit)
 // to its i18n label key for display in the audit details.
@@ -803,6 +804,9 @@ export function DetailsDialog(props: DetailsDialogProps) {
 
           {props.isAdmin && adminInfo?.client_agent && (
             <DetailRow label={t('Client')} value={adminInfo.client_agent} />
+          )}
+          {props.isAdmin && adminInfo?.request_headers && (
+            <RequestHeadersRow headers={adminInfo.request_headers} />
           )}
           {props.isAdmin && adminInfo?.user_agent && (
             <DetailRow
@@ -1511,6 +1515,13 @@ export function DetailsDialog(props: DetailsDialogProps) {
               <DetailRow
                 label={t('Connected from (relay)')}
                 value={String(other.admin_info.upstream_relay_ip)}
+                mono
+              />
+            ) : null}
+            {other?.admin_info?.forwarded_client_ip ? (
+              <DetailRow
+                label={t('Forwarded client IP')}
+                value={String(other.admin_info.forwarded_client_ip)}
                 mono
               />
             ) : null}

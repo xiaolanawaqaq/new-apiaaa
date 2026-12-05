@@ -7879,6 +7879,9 @@
     "Connected from (relay)": "Kết nối từ (trung chuyển)",
     "Request source": "Nguồn yêu cầu",
     "X-Forwarded-For": "Chuỗi chuyển tiếp X-Forwarded-For",
-    "via": "qua"
+    "via": "qua",
+    "Request headers ({{count}})": "Tiêu đề yêu cầu ({{count}})",
+    "Forwarded client IP": "IP người dùng được chuyển tiếp",
+    "user": "người dùng"
   }
 }

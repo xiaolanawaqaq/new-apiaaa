@@ -674,8 +674,13 @@ export function useCommonLogsColumns(
             const { sensitiveVisible } = useUsageLogsContext()
             const ip = row.original.ip
             const location = row.original.ip_location
-            const relayIp = parseLogOther(row.original.other ?? '')?.admin_info
-              ?.upstream_relay_ip
+            const adminInfo = parseLogOther(
+              row.original.other ?? ''
+            )?.admin_info
+            // A reseller's traffic reaches this server from the reseller, and
+            // its own client address only exists in the forwarded chain.
+            const relayIp = adminInfo?.upstream_relay_ip
+            const forwardedClient = adminInfo?.forwarded_client_ip
             if (!ip) {
               return <span className='text-muted-foreground text-sm'>—</span>
             }
@@ -695,6 +700,14 @@ export function useCommonLogsColumns(
                     title={relayIp}
                   >
                     {`${t('via')} ${relayIp}`}
+                  </span>
+                )}
+                {forwardedClient && sensitiveVisible && (
+                  <span
+                    className='text-muted-foreground/70 max-w-[160px] truncate font-mono text-[10px]'
+                    title={forwardedClient}
+                  >
+                    {`${t('user')} ${forwardedClient}`}
                   </span>
                 )}
               </div>

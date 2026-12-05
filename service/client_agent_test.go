@@ -56,6 +56,8 @@ func TestAppendRelayLogAdminInfoRecordsClientAgent(t *testing.T) {
 	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
 	ctx.Request.Header.Set("User-Agent", "Cursor/0.48.7")
+	ctx.Request.Header.Set("Anthropic-Version", "2023-06-01")
+	ctx.Request.Header.Set("Authorization", "Bearer sk-secret")
 
 	other := model.NewLogOther()
 	AppendRelayLogAdminInfo(ctx, nil, other)
@@ -63,6 +65,13 @@ func TestAppendRelayLogAdminInfoRecordsClientAgent(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "Cursor 0.48.7", adminInfo["client_agent"])
 	assert.Equal(t, "Cursor/0.48.7", adminInfo["user_agent"])
+	// The protocol header identifies the caller's setup; the credential does not
+	// reach the log.
+	headers, ok := adminInfo["request_headers"].(map[string]string)
+	require.True(t, ok)
+	assert.Equal(t, "2023-06-01", headers["anthropic-version"])
+	assert.NotContains(t, headers, "authorization")
+	assert.NotContains(t, headers, "user-agent")
 }
 
 func TestAppendRelayLogAdminInfoKeepsUnknownUserAgent(t *testing.T) {
@@ -105,4 +114,39 @@ func TestAppendRelayLogAdminInfoOmitsMissingUserAgent(t *testing.T) {
 	adminInfo, _ := other.Snapshot()["admin_info"].(map[string]any)
 	assert.NotContains(t, adminInfo, "client_agent")
 	assert.NotContains(t, adminInfo, "user_agent")
+}
+
+func TestCaptureRequestHeadersDropsCredentialsAndTruncates(t *testing.T) {
+	request := httptest.NewRequest("POST", "/v1/chat/completions", nil)
+	request.Header.Set("Authorization", "Bearer sk-secret")
+	request.Header.Set("X-Api-Key", "sk-other-secret")
+	request.Header.Set("Cookie", "session=secret")
+	request.Header.Set("Anthropic-Version", "2023-06-01")
+	request.Header.Set("HTTP-Referer", "https://sillytavern.example")
+	request.Header.Set("X-Title", "SillyTavern")
+	request.Header.Set("OpenAI-Beta", "assistants=v2")
+	request.Header.Set("X-Forwarded-For", "198.51.100.7, 203.0.113.10")
+	request.Header.Set("X-Empty", "   ")
+	request.Header.Set("X-Long", strings.Repeat("b", maxCapturedHeaderLength+100))
+
+	headers := CaptureRequestHeaders(request)
+
+	assert.NotContains(t, headers, "authorization")
+	assert.NotContains(t, headers, "x-api-key")
+	assert.NotContains(t, headers, "cookie")
+	assert.NotContains(t, headers, "x-empty")
+	assert.NotContains(t, headers, "user-agent", "recorded separately in user_agent")
+	assert.Equal(t, "2023-06-01", headers["anthropic-version"])
+	assert.Equal(t, "https://sillytavern.example", headers["http-referer"])
+	assert.Equal(t, "SillyTavern", headers["x-title"])
+	assert.Equal(t, "assistants=v2", headers["openai-beta"])
+	assert.Equal(t, "198.51.100.7", headers["x-forwarded-for"])
+	assert.Len(t, headers["x-long"], maxCapturedHeaderLength)
+}
+
+func TestCaptureRequestHeadersNilAndEmpty(t *testing.T) {
+	assert.Nil(t, CaptureRequestHeaders(nil))
+	request := httptest.NewRequest("POST", "/v1/chat/completions", nil)
+	request.Header.Set("Authorization", "Bearer sk-secret")
+	assert.Nil(t, CaptureRequestHeaders(request))
 }

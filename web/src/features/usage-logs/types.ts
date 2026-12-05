@@ -209,12 +209,16 @@ export interface LogOtherData {
     // the X-Forwarded-For chain it passed. Admin only.
     upstream_relay_ip?: string
     forwarded_for?: string
+    forwarded_client_ip?: string
     use_channel?: number[]
     local_count_tokens?: boolean
     // Calling client identity recorded by the relay: normalized product name
     // (client_agent) plus the truncated raw User-Agent. Admin only.
     client_agent?: string
     user_agent?: string
+    // Request headers captured for diagnostics; credential headers are dropped
+    // by the backend. Admin only.
+    request_headers?: Record<string, string>
     usage_billing_path?: UsageBillingPath | string
     channel_affinity?: ChannelAffinityInfo
     // Top-up audit fields (type=1, admin only)

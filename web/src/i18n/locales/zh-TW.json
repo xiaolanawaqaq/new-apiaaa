@@ -7879,6 +7879,9 @@
     "Connected from (relay)": "直連來源（中轉站）",
     "Request source": "請求來源",
     "X-Forwarded-For": "轉發鏈 X-Forwarded-For",
-    "via": "經"
+    "via": "經",
+    "Request headers ({{count}})": "請求頭（{{count}} 項）",
+    "Forwarded client IP": "透傳的使用者 IP",
+    "user": "使用者"
   }
 }

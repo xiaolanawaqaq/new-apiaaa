@@ -7903,6 +7903,9 @@
     "Connected from (relay)": "直连来源（中转站）",
     "Request source": "请求来源",
     "X-Forwarded-For": "转发链 X-Forwarded-For",
-    "via": "经"
+    "via": "经",
+    "Request headers ({{count}})": "请求头（{{count}} 项）",
+    "Forwarded client IP": "透传的用户 IP",
+    "user": "用户"
   }
 }

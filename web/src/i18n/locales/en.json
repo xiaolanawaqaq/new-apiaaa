@@ -7903,6 +7903,9 @@
     "Connected from (relay)": "Connected from (relay)",
     "Request source": "Request source",
     "X-Forwarded-For": "X-Forwarded-For",
-    "via": "via"
+    "via": "via",
+    "Request headers ({{count}})": "Request headers ({{count}})",
+    "Forwarded client IP": "Forwarded client IP",
+    "user": "user"
   }
 }

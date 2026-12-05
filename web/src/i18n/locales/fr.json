@@ -7879,6 +7879,9 @@
     "Connected from (relay)": "Connexion depuis (relais)",
     "Request source": "Origine de la requête",
     "X-Forwarded-For": "Chaîne X-Forwarded-For",
-    "via": "via"
+    "via": "via",
+    "Request headers ({{count}})": "En-têtes de requête ({{count}})",
+    "Forwarded client IP": "IP client transmise",
+    "user": "utilisateur"
   }
 }

@@ -7879,6 +7879,9 @@
     "Connected from (relay)": "接続元（中継）",
     "Request source": "リクエスト元",
     "X-Forwarded-For": "転送チェーン X-Forwarded-For",
-    "via": "経由"
+    "via": "経由",
+    "Request headers ({{count}})": "リクエストヘッダー（{{count}} 件）",
+    "Forwarded client IP": "転送されたクライアント IP",
+    "user": "ユーザー"
   }
 }
