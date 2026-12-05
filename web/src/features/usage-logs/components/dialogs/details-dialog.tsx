@@ -71,11 +71,13 @@ import { PolicyDecisionRecord } from '@/features/system-settings/request-policie
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { formatLogQuota, formatTokens, formatUseTime } from '@/lib/format'
+import { ROLE } from '@/lib/roles'
 import {
   requireServerSuccess,
   translateServerText,
 } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { getLogContent } from '../../api'
 import { AuditDetailFields } from '../../audit/components/audit-detail-fields'
@@ -628,12 +630,15 @@ export function DetailsDialog(props: DetailsDialogProps) {
   )
   const hasAudioTokens = other?.ws || other?.audio
   const showTiming = isTimingLogType(props.log.type)
-  // The recorded address belongs to the operator; a user reading their own log
-  // never sees it, and the backend clears it from user log responses anyway.
+  // Role, not view scope: an administrator keeps the address in their own list.
+  const canViewIp = useAuthStore(
+    (state) => (state.auth.user?.role ?? ROLE.GUEST) >= ROLE.ADMIN
+  )
+  // The recorded address belongs to the operator; a regular user reading their
+  // own log never sees it (the backend clears it there too), while an
+  // administrator looking at their own log keeps it.
   const showAdminIp =
-    !!props.log.ip &&
-    props.isAdmin &&
-    (showTiming || (props.isAdmin && isTopup))
+    !!props.log.ip && canViewIp && (showTiming || (props.isAdmin && isTopup))
   const adminInfo = other?.admin_info
   const topupAuditFields =
     isTopup && props.isAdmin && adminInfo
@@ -725,12 +730,13 @@ export function DetailsDialog(props: DetailsDialogProps) {
           label: t('Login Method'),
           value: String(other.login_method),
         },
-        props.log.ip && {
-          label: t('IP Address'),
-          value: props.log.ip_location
-            ? `${props.log.ip} (${props.log.ip_location})`
-            : props.log.ip,
-        },
+        canViewIp &&
+          props.log.ip && {
+            label: t('IP Address'),
+            value: props.log.ip_location
+              ? `${props.log.ip} (${props.log.ip_location})`
+              : props.log.ip,
+          },
         other?.user_agent && {
           label: t('User Agent'),
           value: String(other.user_agent),

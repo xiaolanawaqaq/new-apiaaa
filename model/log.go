@@ -153,11 +153,21 @@ func hideLogIpForOwner(log *Log) {
 	log.IpLocation = ""
 }
 
-func formatUserLogs(logs []*Log, startIdx int) {
+// formatUserLogs shapes a user's own log list. adminReader keeps the
+// addressing and the admin-scoped metadata, so an administrator looking at
+// their own logs sees what they see in the全 list; anyone else gets them
+// stripped.
+func formatUserLogs(logs []*Log, startIdx int, adminReader bool) {
+	visibility := logOtherVisibilityUser
+	if adminReader {
+		visibility = logOtherVisibilityAdmin
+	}
 	for i := range logs {
 		logs[i].ChannelName = ""
-		hideLogIpForOwner(logs[i])
-		logs[i].Other = formatLogOtherJSON(logs[i].Other, logOtherVisibilityUser)
+		if !adminReader {
+			hideLogIpForOwner(logs[i])
+		}
+		logs[i].Other = formatLogOtherJSON(logs[i].Other, visibility)
 	}
 	assignDisplayLogIds(logs, startIdx)
 }
@@ -184,7 +194,7 @@ func GetLogByTokenId(tokenId int) (logs []*Log, err error) {
 		order = clickHouseLogOrder("")
 	}
 	err = LOG_DB.Model(&Log{}).Where("token_id = ?", tokenId).Order(order).Limit(common.MaxRecentItems).Find(&logs).Error
-	formatUserLogs(logs, 0)
+	formatUserLogs(logs, 0, false)
 	return logs, err
 }
 
@@ -619,7 +629,7 @@ func GetAllLogs(filter LogFilter, startIdx int, num int) (logs []*Log, total int
 
 const logSearchCountLimit = 10000
 
-func GetUserLogs(userId int, filter LogFilter, startIdx int, num int) (logs []*Log, total int64, err error) {
+func GetUserLogs(userId int, filter LogFilter, startIdx int, num int, adminReader bool) (logs []*Log, total int64, err error) {
 	tx, err := filter.apply(LOG_DB.Where("logs.user_id = ?", userId))
 	if err != nil {
 		return nil, 0, err
@@ -639,7 +649,7 @@ func GetUserLogs(userId int, filter LogFilter, startIdx int, num int) (logs []*L
 		return nil, 0, common.NewMessage("Failed to query logs")
 	}
 
-	formatUserLogs(logs, startIdx)
+	formatUserLogs(logs, startIdx, adminReader)
 	return logs, total, err
 }
 
@@ -674,18 +684,24 @@ func StreamAllLogs(ctx context.Context, filter LogFilter, role int, fn func(*Log
 
 // StreamUserLogs is StreamAllLogs for one user's own logs, shaped like the
 // user log list.
-func StreamUserLogs(ctx context.Context, userId int, filter LogFilter, fn func(*Log) error) error {
+func StreamUserLogs(ctx context.Context, userId int, filter LogFilter, adminReader bool, fn func(*Log) error) error {
 	tx, err := filter.apply(LOG_DB.WithContext(ctx).Where("logs.user_id = ?", userId))
 	if err != nil {
 		return err
+	}
+	visibility := logOtherVisibilityUser
+	if adminReader {
+		visibility = logOtherVisibilityAdmin
 	}
 	count := 0
 	return streamLogs(tx, "logs.id desc", func(log *Log) error {
 		count++
 		log.Id = count
 		log.ChannelName = ""
-		hideLogIpForOwner(log)
-		log.Other = formatLogOtherJSON(log.Other, logOtherVisibilityUser)
+		if !adminReader {
+			hideLogIpForOwner(log)
+		}
+		log.Other = formatLogOtherJSON(log.Other, visibility)
 		return fn(log)
 	})
 }

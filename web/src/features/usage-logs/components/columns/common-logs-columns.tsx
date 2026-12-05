@@ -50,7 +50,9 @@ import type { BillingUsageSchema } from '@/features/pricing/types'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
+import { ROLE } from '@/lib/roles'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { LOG_TYPE_ALL_VALUE } from '../../constants'
@@ -357,6 +359,11 @@ export function useCommonLogsColumns(
 ): ColumnDef<UsageLog>[] {
   const { t } = useTranslation()
   const currency = useSystemConfigStore((state) => state.config.currency)
+  // An administrator reading their own log list still sees the address; a
+  // regular user never does, so this follows the role, not the view scope.
+  const canViewIp = useAuthStore(
+    (state) => (state.auth.user?.role ?? ROLE.GUEST) >= ROLE.ADMIN
+  )
   return useMemo(() => {
     const columns: ColumnDef<UsageLog>[] = [
       {
@@ -666,56 +673,57 @@ export function useCommonLogsColumns(
               </button>
             )
           },
-        },
-        {
-          accessorKey: 'ip',
-          header: 'IP',
-          cell: function IpCell({ row }) {
-            const { sensitiveVisible } = useUsageLogsContext()
-            const ip = row.original.ip
-            const location = row.original.ip_location
-            const adminInfo = parseLogOther(
-              row.original.other ?? ''
-            )?.admin_info
-            // A reseller's traffic reaches this server from the reseller, and
-            // its own client address only exists in the forwarded chain.
-            const relayIp = adminInfo?.upstream_relay_ip
-            const forwardedClient = adminInfo?.forwarded_client_ip
-            if (!ip) {
-              return <span className='text-muted-foreground text-sm'>—</span>
-            }
-            return (
-              <div className='flex flex-col leading-tight'>
-                <span className='text-muted-foreground font-mono text-xs'>
-                  {sensitiveVisible ? ip : '••••'}
-                </span>
-                {location && (
-                  <span className='text-muted-foreground/80 max-w-[160px] truncate text-[11px]'>
-                    {location}
-                  </span>
-                )}
-                {relayIp && sensitiveVisible && (
-                  <span
-                    className='text-muted-foreground/70 max-w-[160px] truncate font-mono text-[10px]'
-                    title={relayIp}
-                  >
-                    {`${t('via')} ${relayIp}`}
-                  </span>
-                )}
-                {forwardedClient && sensitiveVisible && (
-                  <span
-                    className='text-muted-foreground/70 max-w-[160px] truncate font-mono text-[10px]'
-                    title={forwardedClient}
-                  >
-                    {`${t('user')} ${forwardedClient}`}
-                  </span>
-                )}
-              </div>
-            )
-          },
-          meta: { label: 'IP', mobileHidden: true },
         }
       )
+    }
+
+    if (canViewIp) {
+      columns.push({
+        accessorKey: 'ip',
+        header: 'IP',
+        cell: function IpCell({ row }) {
+          const { sensitiveVisible } = useUsageLogsContext()
+          const ip = row.original.ip
+          const location = row.original.ip_location
+          const adminInfo = parseLogOther(row.original.other ?? '')?.admin_info
+          // A reseller's traffic reaches this server from the reseller, and
+          // its own client address only exists in the forwarded chain.
+          const relayIp = adminInfo?.upstream_relay_ip
+          const forwardedClient = adminInfo?.forwarded_client_ip
+          if (!ip) {
+            return <span className='text-muted-foreground text-sm'>—</span>
+          }
+          return (
+            <div className='flex flex-col leading-tight'>
+              <span className='text-muted-foreground font-mono text-xs'>
+                {sensitiveVisible ? ip : '••••'}
+              </span>
+              {location && (
+                <span className='text-muted-foreground/80 max-w-[160px] truncate text-[11px]'>
+                  {location}
+                </span>
+              )}
+              {relayIp && sensitiveVisible && (
+                <span
+                  className='text-muted-foreground/70 max-w-[160px] truncate font-mono text-[10px]'
+                  title={relayIp}
+                >
+                  {`${t('via')} ${relayIp}`}
+                </span>
+              )}
+              {forwardedClient && sensitiveVisible && (
+                <span
+                  className='text-muted-foreground/70 max-w-[160px] truncate font-mono text-[10px]'
+                  title={forwardedClient}
+                >
+                  {`${t('user')} ${forwardedClient}`}
+                </span>
+              )}
+            </div>
+          )
+        },
+        meta: { label: 'IP', mobileHidden: true },
+      })
     }
 
     columns.push({
@@ -1010,5 +1018,5 @@ export function useCommonLogsColumns(
     return columns
     // Log formatters read currency settings from the store.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, isAdmin, isRoot, showBillingSource, currency])
+  }, [t, isAdmin, isRoot, canViewIp, showBillingSource, currency])
 }

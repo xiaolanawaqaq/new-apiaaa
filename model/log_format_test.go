@@ -25,7 +25,7 @@ func TestFormatUserLogsStripsQuotaSaturation(t *testing.T) {
 	})
 	logs := []*Log{{Other: other}}
 
-	formatUserLogs(logs, 0)
+	formatUserLogs(logs, 0, false)
 
 	parsed, err := common.StrToMap(logs[0].Other)
 	require.NoError(t, err)
@@ -55,7 +55,7 @@ func TestTaskPluginLogVisibilityIsRoleSeparated(t *testing.T) {
 
 	t.Run("user", func(t *testing.T) {
 		logs := []*Log{{Other: other}}
-		formatUserLogs(logs, 0)
+		formatUserLogs(logs, 0, false)
 
 		parsed, err := common.StrToMap(logs[0].Other)
 		require.NoError(t, err)
@@ -111,7 +111,7 @@ func TestLegacyLogOtherVisibilityIsRoleSeparated(t *testing.T) {
 			Other:       other,
 		}}
 
-		formatUserLogs(logs, 10)
+		formatUserLogs(logs, 10, false)
 
 		assert.Equal(t, 11, logs[0].Id)
 		assert.Equal(t, 77, logs[0].ChannelId)
@@ -205,7 +205,7 @@ func TestLogFormattingPreservesLargeIntegerLexemes(t *testing.T) {
 	t.Run("user", func(t *testing.T) {
 		logs := []*Log{{Other: other}}
 
-		formatUserLogs(logs, 0)
+		formatUserLogs(logs, 0, false)
 
 		assert.Contains(t, logs[0].Other, `"public_id":9007199254740993`)
 		assert.NotContains(t, logs[0].Other, "admin_id")
@@ -234,7 +234,7 @@ func TestLogFormattingPreservesLargeIntegerLexemes(t *testing.T) {
 		const unprivileged = `{"public_id":9007199254740993,"model_price":0.004}`
 
 		userLogs := []*Log{{Other: unprivileged}}
-		formatUserLogs(userLogs, 0)
+		formatUserLogs(userLogs, 0, false)
 		assert.Equal(t, unprivileged, userLogs[0].Other)
 
 		adminLogs := []*Log{{Other: unprivileged}}
@@ -254,7 +254,7 @@ func TestFormatUserLogsHidesIp(t *testing.T) {
 		Other:      common.MapToJsonStr(map[string]any{"admin_info": map[string]any{"upstream_relay_ip": "198.51.100.7"}}),
 	}}
 
-	formatUserLogs(logs, 0)
+	formatUserLogs(logs, 0, false)
 
 	assert.Equal(t, "", logs[0].Ip)
 	assert.Equal(t, "", logs[0].IpLocation)
@@ -265,4 +265,16 @@ func TestFormatUserLogsHidesIp(t *testing.T) {
 	FormatAdminLogs(adminLogs)
 	assert.Equal(t, "203.0.113.10", adminLogs[0].Ip)
 	assert.Equal(t, "中国 北京市", adminLogs[0].IpLocation)
+
+	// An administrator reading their own log list keeps it too.
+	ownLogs := []*Log{{
+		Id:         1,
+		Ip:         "203.0.113.10",
+		IpLocation: "中国 北京市",
+		Other:      common.MapToJsonStr(map[string]any{"admin_info": map[string]any{"forwarded_for": "198.51.100.7"}}),
+	}}
+	formatUserLogs(ownLogs, 0, true)
+	assert.Equal(t, "203.0.113.10", ownLogs[0].Ip)
+	assert.Equal(t, "中国 北京市", ownLogs[0].IpLocation)
+	assert.Contains(t, ownLogs[0].Other, "198.51.100.7")
 }
