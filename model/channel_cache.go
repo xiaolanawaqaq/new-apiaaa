@@ -121,15 +121,22 @@ func SyncChannelCache(frequency int) {
 	}
 }
 
+// GetRandomSatisfiedChannel selects a channel for one attempt. Channels in
+// excludedChannelIds were already attempted by this request and are never
+// selected again, so a retry only reaches a channel not yet tried; when every
+// candidate has been attempted it returns (nil, nil). The retry index still
+// names a priority tier of the full candidate list, and the choice inside the
+// tier stays weighted random.
 func GetRandomSatisfiedChannel(
 	group string,
 	model string,
 	retry int,
 	filters []dto.ChannelFilter,
+	excludedChannelIds map[int]struct{},
 ) (*Channel, error) {
 	// if memory cache is disabled, get channel directly from database
 	if !common.MemoryCacheEnabled {
-		return GetChannel(group, model, retry, filters)
+		return GetChannel(group, model, retry, filters, excludedChannelIds)
 	}
 
 	channelSyncLock.RLock()
@@ -148,6 +155,12 @@ func GetRandomSatisfiedChannel(
 		return nil, nil
 	}
 
+	allChannels := channels
+	channels = filterExcludedChannels(channels, excludedChannelIds)
+	if len(channels) == 0 {
+		return nil, nil
+	}
+
 	if len(channels) == 1 {
 		if channel, ok := channelsIDM[channels[0]]; ok {
 			return channel, nil
@@ -156,7 +169,7 @@ func GetRandomSatisfiedChannel(
 	}
 
 	uniquePriorities := make(map[int]bool)
-	for _, channelId := range channels {
+	for _, channelId := range allChannels {
 		if channel, ok := channelsIDM[channelId]; ok {
 			uniquePriorities[int(channel.GetPriority())] = true
 		} else {
@@ -169,27 +182,45 @@ func GetRandomSatisfiedChannel(
 	}
 	sort.Sort(sort.Reverse(sort.IntSlice(sortedUniquePriorities)))
 
-	if retry >= len(uniquePriorities) {
-		retry = len(uniquePriorities) - 1
+	if retry >= len(sortedUniquePriorities) {
+		retry = len(sortedUniquePriorities) - 1
 	}
-	targetPriority := int64(sortedUniquePriorities[retry])
+
+	unusedChannelsByPriority := make(map[int64][]*Channel)
+	for _, channelId := range channels {
+		channel, ok := channelsIDM[channelId]
+		if !ok {
+			return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", channelId)
+		}
+		priority := channel.GetPriority()
+		unusedChannelsByPriority[priority] = append(unusedChannelsByPriority[priority], channel)
+	}
+
+	// The tier of the retry index may be used up; fall back to the lower tiers
+	// first, then to the higher ones, so a retry still reaches an unused channel.
+	var targetChannels []*Channel
+	for i := retry; i < len(sortedUniquePriorities); i++ {
+		if candidates := unusedChannelsByPriority[int64(sortedUniquePriorities[i])]; len(candidates) > 0 {
+			targetChannels = candidates
+			break
+		}
+	}
+	if len(targetChannels) == 0 {
+		for i := retry - 1; i >= 0; i-- {
+			if candidates := unusedChannelsByPriority[int64(sortedUniquePriorities[i])]; len(candidates) > 0 {
+				targetChannels = candidates
+				break
+			}
+		}
+	}
+	if len(targetChannels) == 0 {
+		return nil, nil
+	}
 
 	// get the priority for the given retry number
 	var sumWeight = 0
-	var targetChannels []*Channel
-	for _, channelId := range channels {
-		if channel, ok := channelsIDM[channelId]; ok {
-			if channel.GetPriority() == targetPriority {
-				sumWeight += channelSelectionWeight(channel)
-				targetChannels = append(targetChannels, channel)
-			}
-		} else {
-			return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", channelId)
-		}
-	}
-
-	if len(targetChannels) == 0 {
-		return nil, errors.New(fmt.Sprintf("no channel found, group: %s, model: %s, priority: %d", group, model, targetPriority))
+	for _, channel := range targetChannels {
+		sumWeight += channelSelectionWeight(channel)
 	}
 
 	// smoothing factor and adjustment
@@ -221,6 +252,23 @@ func GetRandomSatisfiedChannel(
 	}
 	// return null if no channel is not found
 	return nil, errors.New("channel not found")
+}
+
+// filterExcludedChannels drops the channels this request already attempted, so
+// a retry only reaches a channel not yet tried. Caller must hold
+// channelSyncLock (read lock); the cached slice is never mutated.
+func filterExcludedChannels(channels []int, excludedChannelIds map[int]struct{}) []int {
+	if len(excludedChannelIds) == 0 || len(channels) == 0 {
+		return channels
+	}
+	filtered := make([]int, 0, len(channels))
+	for _, channelId := range channels {
+		if _, excluded := excludedChannelIds[channelId]; excluded {
+			continue
+		}
+		filtered = append(filtered, channelId)
+	}
+	return filtered
 }
 
 func CacheGetChannel(id int) (*Channel, error) {

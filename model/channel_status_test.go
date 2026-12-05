@@ -327,7 +327,7 @@ func TestAutoDisableUsesStoredPolicyBeforeCache(t *testing.T) {
 						assert.Equal(t, channel.Status, cached.Status)
 						assert.Equal(t, channel.ChannelInfo, cached.ChannelInfo)
 						assert.Equal(t, channel.OtherInfo, cached.OtherInfo)
-						selected, err := GetRandomSatisfiedChannel("default", "test-model", 0, nil)
+						selected, err := GetRandomSatisfiedChannel("default", "test-model", 0, nil, nil)
 						require.NoError(t, err)
 						require.NotNil(t, selected, "a skipped disable must not remove the cache routing entry")
 						assert.Equal(t, channel.Id, selected.Id)

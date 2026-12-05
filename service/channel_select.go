@@ -84,6 +84,12 @@ func (p *RetryParam) ResetRetryNextTry() {
 // CacheGetRandomSatisfiedChannel tries to get a random channel that satisfies the requirements.
 // 尝试获取一个满足要求的随机渠道。
 //
+// Channels already attempted in the current request (ContextKeyUsedChannelIds) are excluded
+// from the candidates, so one request never requests the same channel twice. When every
+// candidate has been attempted, the result is nil and the retry loop must stop.
+// 本次请求已经尝试过的渠道（ContextKeyUsedChannelIds）会从候选里剔除，保证一次请求不会
+// 对同一个渠道发起两次请求；候选渠道全部尝试过后返回 nil，重试随即结束。
+//
 // For "auto" tokenGroup with cross-group Retry enabled:
 // 对于启用了跨分组重试的 "auto" tokenGroup：
 //
@@ -119,6 +125,7 @@ func (p *RetryParam) ResetRetryNextTry() {
 func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, error) {
 	filters := GetChannelConstraints(param.Ctx).Filters
 	affinityRetryOffset := param.Ctx.GetInt(ginKeyChannelAffinityRetryOffset)
+	excludedChannelIds := usedChannelIdSet(param.Ctx)
 
 	if param.TokenGroup == "auto" {
 		userGroup := common.GetContextKeyString(param.Ctx, constant.ContextKeyUserGroup)
@@ -157,6 +164,7 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, 
 				param.ModelName,
 				priorityRetry,
 				filters,
+				excludedChannelIds,
 			)
 			if groupErr != nil {
 				lookupErr = groupErr
@@ -207,11 +215,33 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, 
 		param.ModelName,
 		max(param.GetRetry()-affinityRetryOffset, 0),
 		filters,
+		excludedChannelIds,
 	)
 	if err != nil {
 		return nil, param.TokenGroup, err
 	}
 	return channel, param.TokenGroup, nil
+}
+
+// usedChannelIdSet returns the channels this request already attempted. Retry
+// selection excludes them, so one request never requests the same channel twice.
+func usedChannelIdSet(c *gin.Context) map[int]struct{} {
+	usedChannelIds, ok := common.GetContextKeyType[[]int](c, constant.ContextKeyUsedChannelIds)
+	if !ok || len(usedChannelIds) == 0 {
+		return nil
+	}
+	excluded := make(map[int]struct{}, len(usedChannelIds))
+	for _, channelId := range usedChannelIds {
+		excluded[channelId] = struct{}{}
+	}
+	return excluded
+}
+
+// HasAttemptedChannel reports whether the request already sent an attempt to a
+// channel. From then on a selection that finds no channel means every
+// candidate was tried, so a retry cannot make progress.
+func HasAttemptedChannel(c *gin.Context) bool {
+	return len(usedChannelIdSet(c)) > 0
 }
 
 func pinnedTaskPluginIdentities(c *gin.Context, expected string) ([]int, []string) {
@@ -293,6 +323,9 @@ type ChannelSelectError struct {
 	Channel    *model.Channel
 	// NoAvailableChannel lets the distributor log any plugins claiming the model.
 	NoAvailableChannel bool
+	// Exhausted means no channel is left untried in this request, so stopping
+	// the retry and keeping the last upstream error is the only progress.
+	Exhausted bool
 }
 
 // SelectChannelForRequest resolves the channel for one attempt with the rules
@@ -300,7 +333,9 @@ type ChannelSelectError struct {
 // channel wins, then session affinity (first attempt only), then a random
 // eligible channel; every candidate must satisfy the request's channel
 // filters. The group the channel was chosen from is returned for auto-group
-// callers. The caller still applies SetupContextForSelectedChannel.
+// callers. The caller still applies SetupContextForSelectedChannel. A retry
+// whose every candidate was already attempted gets an Exhausted error: no
+// channel was found because none is left untried.
 func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam) (*model.Channel, string, *ChannelSelectError) {
 	constraints := GetChannelConstraints(c)
 	if pin, found, overridden := constraints.ResolvedPin(); found {
@@ -372,6 +407,10 @@ func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam
 		var configured bool
 		channel, selectGroup, err = CacheGetRandomSatisfiedChannel(retry)
 		if channel == nil && err == nil {
+			// 本次请求已经试过渠道，选不出新的说明候选都用完了：不再重试。
+			if HasAttemptedChannel(c) {
+				return nil, selectGroup, &ChannelSelectError{Exhausted: true}
+			}
 			groups := []string{usingGroup}
 			if usingGroup == "auto" {
 				groups = GetRequestAutoGroups(c, common.GetContextKeyString(c, constant.ContextKeyUserGroup))
@@ -419,7 +458,10 @@ func pinnedChannelUnavailable(pin dto.ChannelPin, statusCode int, messageID stri
 }
 
 // AppendUsedChannel records an attempted channel in the request's channel
-// trail, which the retry log and the consume log's admin_info both read.
+// trail, which the retry log and the consume log's admin_info both read, and in
+// the set of channels retry selection must not pick again.
 func AppendUsedChannel(c *gin.Context, channelID int) {
 	c.Set("use_channel", append(c.GetStringSlice("use_channel"), fmt.Sprintf("%d", channelID)))
+	usedChannelIds, _ := common.GetContextKeyType[[]int](c, constant.ContextKeyUsedChannelIds)
+	common.SetContextKey(c, constant.ContextKeyUsedChannelIds, append(usedChannelIds, channelID))
 }
