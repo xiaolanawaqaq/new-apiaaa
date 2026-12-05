@@ -2,6 +2,7 @@ package controller
 
 import (
 	"bytes"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -201,4 +203,60 @@ func TestChannelFieldsAreClassified(t *testing.T) {
 		assert.Truef(t, classified(name),
 			"channel field %q is not classified; add it to channelSensitiveFields, channelNonSensitiveFields, channelOperationalFields, or channelReadOnlyFields in channel_authz.go", name)
 	}
+}
+
+func callChannelHandler(t *testing.T, handler gin.HandlerFunc, userID, role int, method, target, body string, params gin.Params) *httptest.ResponseRecorder {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Set("id", userID)
+	ctx.Set("role", role)
+	ctx.Params = params
+	ctx.Request = httptest.NewRequest(method, target, strings.NewReader(body))
+	ctx.Request.Header.Set("Content-Type", "application/json")
+	handler(ctx)
+	return recorder
+}
+
+func TestChannelBaseURLHiddenFromAdminsWithoutSensitiveWrite(t *testing.T) {
+	setupTaskPluginBindChannelTest(t)
+	baseURL := "https://secret-upstream.example.com"
+	channel := model.Channel{
+		Type:    constant.ChannelTypeNewAPI,
+		Status:  common.ChannelStatusEnabled,
+		Name:    "hidden-url",
+		Key:     "sk-test",
+		Models:  "gpt",
+		Group:   "default",
+		BaseURL: &baseURL,
+	}
+	require.NoError(t, model.DB.Create(&channel).Error)
+	id := gin.Params{{Key: "id", Value: fmt.Sprint(channel.Id)}}
+
+	admin := callChannelHandler(t, GetChannel, 2, common.RoleAdminUser, http.MethodGet, "/api/channel/1", "", id)
+	assert.Contains(t, admin.Body.String(), `"success":true`)
+	assert.NotContains(t, admin.Body.String(), "secret-upstream")
+
+	adminList := callChannelHandler(t, GetAllChannels, 2, common.RoleAdminUser, http.MethodGet, "/api/channel/?p=1&page_size=10", "", nil)
+	assert.Contains(t, adminList.Body.String(), "hidden-url")
+	assert.NotContains(t, adminList.Body.String(), "secret-upstream")
+
+	root := callChannelHandler(t, GetChannel, 1, common.RoleRootUser, http.MethodGet, "/api/channel/1", "", id)
+	assert.Contains(t, root.Body.String(), "secret-upstream")
+
+	// An admin saving the form sends the blank address back; the stored one stays.
+	update := fmt.Sprintf(`{"id":%d,"name":"renamed","base_url":null,"models":"gpt","group":"default","type":%d}`, channel.Id, constant.ChannelTypeNewAPI)
+	saved := callChannelHandler(t, UpdateChannel, 2, common.RoleAdminUser, http.MethodPut, "/api/channel/", update, nil)
+	assert.Contains(t, saved.Body.String(), `"success":true`, saved.Body.String())
+	assert.NotContains(t, saved.Body.String(), "secret-upstream")
+	stored, err := model.GetChannelById(channel.Id, true)
+	require.NoError(t, err)
+	assert.Equal(t, "renamed", stored.Name)
+	assert.Equal(t, baseURL, stored.GetBaseURL())
+
+	// Changing the address still needs the sensitive permission.
+	change := fmt.Sprintf(`{"id":%d,"base_url":"https://other.example.com","type":%d}`, channel.Id, constant.ChannelTypeNewAPI)
+	denied := callChannelHandler(t, UpdateChannel, 2, common.RoleAdminUser, http.MethodPut, "/api/channel/", change, nil)
+	assert.Contains(t, denied.Body.String(), `"success":false`)
 }

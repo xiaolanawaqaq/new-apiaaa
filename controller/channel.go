@@ -70,6 +70,26 @@ func parseStatusFilter(statusParam string) int {
 	}
 }
 
+// canViewChannelBaseURL reports whether the requester may see channel
+// upstream addresses. Only administrators allowed to edit sensitive channel
+// settings (root by default) see them; other administrators get an empty URL.
+func canViewChannelBaseURL(c *gin.Context) bool {
+	return authz.Can(c.GetInt("id"), c.GetInt("role"), authz.ChannelSensitiveWrite)
+}
+
+// hideChannelBaseURLs blanks the upstream address of every channel when the
+// requester may not see it.
+func hideChannelBaseURLs(c *gin.Context, channels ...*model.Channel) {
+	if canViewChannelBaseURL(c) {
+		return
+	}
+	for _, channel := range channels {
+		if channel != nil {
+			channel.BaseURL = nil
+		}
+	}
+}
+
 func clearChannelInfo(channel *model.Channel) {
 	channel.BalanceDetail = channel.GetBalanceDetail()
 	if channel.ChannelInfo.IsMultiKey {
@@ -337,6 +357,7 @@ func GetAllChannels(c *gin.Context) {
 	for _, datum := range channelData {
 		clearChannelInfo(datum)
 	}
+	hideChannelBaseURLs(c, channelData...)
 
 	countQuery := buildChannelListQuery(groupFilter, statusFilter, -1)
 	var results []struct {
@@ -532,6 +553,7 @@ func SearchChannels(c *gin.Context) {
 	for _, datum := range pagedData {
 		clearChannelInfo(datum)
 	}
+	hideChannelBaseURLs(c, pagedData...)
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
@@ -558,6 +580,7 @@ func GetChannel(c *gin.Context) {
 	}
 	if channel != nil {
 		clearChannelInfo(channel)
+		hideChannelBaseURLs(c, channel)
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
@@ -1292,6 +1315,20 @@ func UpdateChannel(c *gin.Context) {
 		return
 	}
 
+	// Administrators who cannot see the upstream address get it blank in
+	// the edit form; an empty value from them keeps the stored address.
+	if rawBaseURL, ok := requestData["base_url"]; ok && !canViewChannelBaseURL(c) {
+		if submitted, _ := rawBaseURL.(string); rawBaseURL == nil || strings.TrimSpace(submitted) == "" {
+			stored, loadErr := model.GetChannelById(channel.Id, false)
+			if loadErr != nil {
+				common.ApiError(c, loadErr)
+				return
+			}
+			channel.BaseURL = stored.BaseURL
+			delete(requestData, "base_url")
+		}
+	}
+
 	baseURLFromPluginDefault := channel.Type == constant.ChannelTypeTaskPlugin &&
 		(channel.BaseURL == nil || strings.TrimSpace(*channel.BaseURL) == "")
 	// 使用统一的校验函数
@@ -1526,6 +1563,7 @@ func UpdateChannel(c *gin.Context) {
 	recordManageAudit(c, "channel.update", updateAudit)
 	channel.Key = ""
 	clearChannelInfo(&channel.Channel)
+	hideChannelBaseURLs(c, &channel.Channel)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",

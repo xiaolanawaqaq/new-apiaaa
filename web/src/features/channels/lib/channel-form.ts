@@ -207,6 +207,9 @@ export const channelFormSchema = z
     name: z.string().min(1, ERROR_MESSAGES.REQUIRED_NAME),
     type: z.number().min(0, ERROR_MESSAGES.REQUIRED_TYPE),
     base_url: z.string().optional(),
+    // Set when the server withheld the upstream address from this admin; the
+    // saved address is kept, so it is not required here (not sent to backend).
+    base_url_hidden: z.boolean().optional(),
     task_plugin_key: z.string().optional(),
     task_extend_plugin_keys: z.array(z.string()).optional(),
     request_plugins: z.array(z.string()).optional(),
@@ -320,6 +323,7 @@ export const channelFormSchema = z
         CHANNEL_TYPE_VLLM,
         CHANNEL_TYPE_SGLANG,
       ].includes(data.type) &&
+      !data.base_url_hidden &&
       !data.base_url?.trim()
     ) {
       addRequiredIssue(
@@ -346,6 +350,7 @@ export const channelFormSchema = z
       }
       if (
         advancedCustomConfigUsesRelativeUpstreamPath(advancedCustomConfig) &&
+        !data.base_url_hidden &&
         !data.base_url?.trim()
       ) {
         addRequiredIssue(
@@ -644,6 +649,7 @@ export function transformChannelToFormDefaults(
     name: channel.name || '',
     type: channel.type,
     base_url: channel.base_url || '',
+    base_url_hidden: channel.base_url == null,
     key: '', // Never populate key from backend for security
     openai_organization: channel.openai_organization || '',
     models: channel.models || '',
