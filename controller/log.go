@@ -3,6 +3,8 @@ package controller
 import (
 	"net/http"
 	"strconv"
+	"strings"
+	"sync"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
@@ -175,13 +177,45 @@ func exportLogs(c *gin.Context, all bool) {
 	common.ApiSuccess(c, gin.H{"count": count})
 }
 
-// fillLogIpLocations adds the place of each log's IP for display.
+// fillLogIpLocations adds the place of each log's IP for display. The offline
+// database answers immediately; addresses it does not know may need the online
+// service, so those run in parallel with a small bound instead of one by one.
 func fillLogIpLocations(logs []*model.Log) {
+	var pending []*model.Log
 	for _, log := range logs {
-		if log != nil && log.Ip != "" {
-			log.IpLocation = iplocation.Lookup(log.Ip)
+		if log == nil || strings.TrimSpace(log.Ip) == "" {
+			continue
 		}
+		if place := iplocation.Lookup(log.Ip); place != "" {
+			log.IpLocation = place
+			continue
+		}
+		pending = append(pending, log)
 	}
+	if len(pending) == 0 {
+		return
+	}
+	var (
+		mu      sync.Mutex
+		workers sync.WaitGroup
+		queue   = make(chan *model.Log)
+	)
+	for range min(8, len(pending)) {
+		workers.Go(func() {
+			for log := range queue {
+				if place := iplocation.Lookup(log.Ip); place != "" {
+					mu.Lock()
+					log.IpLocation = place
+					mu.Unlock()
+				}
+			}
+		})
+	}
+	for _, log := range pending {
+		queue <- log
+	}
+	close(queue)
+	workers.Wait()
 }
 
 // Deprecated: SearchAllLogs 已废弃，前端未使用该接口。
