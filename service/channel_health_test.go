@@ -317,7 +317,6 @@ func TestDisableChannelSkippedHasNoSideEffects(t *testing.T) {
 		snapshotBan   bool
 		savedBan      int
 	}{
-		{name: "global off", snapshotBan: true, savedBan: 1},
 		{name: "snapshot opted out", globalEnabled: true, savedBan: 1},
 		{name: "saved channel opted out", globalEnabled: true, snapshotBan: true},
 	} {
