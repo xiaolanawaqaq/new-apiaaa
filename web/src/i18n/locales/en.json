@@ -7908,6 +7908,9 @@
     "via": "via",
     "Request headers ({{count}})": "Request headers ({{count}})",
     "Forwarded client IP": "Forwarded client IP",
-    "user": "user"
+    "user": "user",
+    "Not provided": "Not provided",
+    "Recorded IP": "Recorded IP",
+    "The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.": "The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them."
   }
 }

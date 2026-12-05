@@ -33,6 +33,8 @@ import {
   DEFAULT_CURRENCY_CONFIG,
   useSystemConfigStore,
 } from '@/stores/system-config-store'
+import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store'
 
 import type { UsageLog } from '../../data/schema'
 import type { LogOtherData } from '../../types'
@@ -48,7 +50,7 @@ vi.hoisted(() => {
 })
 afterAll(() => vi.unstubAllGlobals())
 
-function makeLog(other: LogOtherData, type = 2): UsageLog {
+function makeLog(other: LogOtherData, type = 2, ip = ''): UsageLog {
   return {
     id: 1,
     user_id: 1,
@@ -67,7 +69,7 @@ function makeLog(other: LogOtherData, type = 2): UsageLog {
     channel_name: '',
     token_id: 1,
     group: 'default',
-    ip: '',
+    ip,
     other: JSON.stringify(other),
     request_id: 'req-1',
     upstream_request_id: '',
@@ -78,9 +80,10 @@ function DetailPreview(props: {
   other: LogOtherData
   isAdmin: boolean
   type?: number
+  ip?: string
 }) {
   const table = useReactTable({
-    data: [makeLog(props.other, props.type)],
+    data: [makeLog(props.other, props.type, props.ip)],
     columns: useCommonLogsColumns(props.isAdmin, false),
     getCoreRowModel: getCoreRowModel(),
   })
@@ -121,16 +124,75 @@ afterEach(() => {
   client.clear()
   useSystemConfigStore.getState().setConfig(previousConfig)
 })
-function renderPreview(other: LogOtherData, isAdmin = true, type?: number) {
+function renderPreview(
+  other: LogOtherData,
+  isAdmin = true,
+  type?: number,
+  ip?: string
+) {
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
-        <DetailPreview other={other} isAdmin={isAdmin} type={type} />
+        <DetailPreview other={other} isAdmin={isAdmin} type={type} ip={ip} />
       </QueryClientProvider>
     </I18nextProvider>
   )
   return screen.getByRole('button', { name: /./ })
 }
+
+function signInAs(role: number) {
+  useAuthStore.setState((state) => ({
+    auth: {
+      ...state.auth,
+      user: { id: 7, username: 'admin', role },
+      accessToken: 'test-access-token',
+      accessExpiresAt: Math.floor(Date.now() / 1000) + 3600,
+      bootstrapState: 'complete',
+    },
+  }))
+}
+
+test('an admin opening a relayed log sees the user IP marked as not provided', async () => {
+  signInAs(ROLE.SUPER_ADMIN)
+  renderPreview(
+    { admin_info: { request_headers: { 'content-type': 'application/json' } } },
+    true,
+    undefined,
+    '203.0.113.10'
+  )
+  fireEvent.click(screen.getByRole('button', { name: /./ }))
+
+  const dialog = await screen.findByRole('dialog')
+  // The relay sent no client IP header, so the operator must see that plainly
+  // instead of wondering why one address is missing.
+  expect(within(dialog).getByText('Forwarded client IP')).toBeVisible()
+  expect(within(dialog).getByText('Not provided')).toBeVisible()
+  expect(
+    within(dialog).getByText(/sent no client IP header/i)
+  ).toBeVisible()
+})
+
+test('an admin sees the forwarded user IP when the relay passed one', async () => {
+  signInAs(ROLE.SUPER_ADMIN)
+  renderPreview(
+    {
+      admin_info: {
+        forwarded_client_ip: '198.51.100.7',
+        forwarded_for: '198.51.100.7, 203.0.113.10',
+        ip_info: [{ ip: '198.51.100.7', sources: ['x-forwarded-for'] }],
+      },
+    },
+    true,
+    undefined,
+    '203.0.113.10'
+  )
+  fireEvent.click(screen.getByRole('button', { name: /./ }))
+
+  const dialog = await screen.findByRole('dialog')
+  // The value appears both as the forwarded client and inside the source list.
+  expect(within(dialog).getAllByText('198.51.100.7').length).toBeGreaterThan(0)
+  expect(within(dialog).queryByText('Not provided')).not.toBeInTheDocument()
+})
 
 test('keeps log details open when the parent refreshes with unchanged data', async () => {
   const other = { model_price: 0.25 }

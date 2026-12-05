@@ -639,6 +639,10 @@ export function DetailsDialog(props: DetailsDialogProps) {
   // administrator looking at their own log keeps it.
   const showAdminIp =
     !!props.log.ip && canViewIp && (showTiming || (props.isAdmin && isTopup))
+  // An administrator always gets the source section when an address exists, so a
+  // relay that forwarded nothing reads as "not provided" instead of looking
+  // like the address rows are broken.
+  const showRequestSource = props.isAdmin && canViewIp && Boolean(props.log.ip)
   const adminInfo = other?.admin_info
   const topupAuditFields =
     isTopup && props.isAdmin && adminInfo
@@ -1551,14 +1555,13 @@ export function DetailsDialog(props: DetailsDialogProps) {
           </DetailSection>
         ) : null}
 
-        {props.isAdmin &&
-        (other?.admin_info?.upstream_relay_ip ||
-          other?.admin_info?.forwarded_for) ? (
+        {showRequestSource && (
           <DetailSection
             icon={<Globe className='size-3.5' aria-hidden='true' />}
             iconTone='chart-3'
             label={t('Request source')}
           >
+            <DetailRow label={t('Recorded IP')} value={props.log.ip} mono />
             {other?.admin_info?.upstream_relay_ip ? (
               <DetailRow
                 label={t('Connected from (relay)')}
@@ -1566,13 +1569,22 @@ export function DetailsDialog(props: DetailsDialogProps) {
                 mono
               />
             ) : null}
-            {other?.admin_info?.forwarded_client_ip ? (
-              <DetailRow
-                label={t('Forwarded client IP')}
-                value={String(other.admin_info.forwarded_client_ip)}
-                mono
-              />
-            ) : null}
+            <DetailRow
+              label={t('Forwarded client IP')}
+              value={
+                other?.admin_info?.forwarded_client_ip
+                  ? String(other.admin_info.forwarded_client_ip)
+                  : t('Not provided')
+              }
+              mono={Boolean(other?.admin_info?.forwarded_client_ip)}
+            />
+            {!other?.admin_info?.forwarded_client_ip && (
+              <p className='text-muted-foreground text-[11px] leading-relaxed'>
+                {t(
+                  'The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.'
+                )}
+              </p>
+            )}
             {other?.admin_info?.forwarded_for ? (
               <DetailRow
                 label={t('X-Forwarded-For')}
@@ -1580,8 +1592,17 @@ export function DetailsDialog(props: DetailsDialogProps) {
                 mono
               />
             ) : null}
+            {otherIPs.length > 0 && (
+              <DetailRow
+                label={t('Other source IPs')}
+                value={otherIPs
+                  .map((item) => `${item.ip} (${item.sources.join(', ')})`)
+                  .join('\n')}
+                mono
+              />
+            )}
           </DetailSection>
-        ) : null}
+        )}
 
         {/* Images the request generated; the backend keeps them off the log row */}
         {props.isAdmin && props.log.request_id ? (

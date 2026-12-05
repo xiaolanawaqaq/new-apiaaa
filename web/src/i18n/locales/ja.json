@@ -7884,6 +7884,9 @@
     "via": "経由",
     "Request headers ({{count}})": "リクエストヘッダー（{{count}} 件）",
     "Forwarded client IP": "転送されたクライアント IP",
-    "user": "ユーザー"
+    "user": "ユーザー",
+    "Not provided": "提供なし",
+    "Recorded IP": "記録された IP",
+    "The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.": "呼び出し元がクライアント IP ヘッダー（X-Forwarded-For、RFC 7239 Forwarded、CF-Connecting-IP、X-Real-IP）を送っていないため、上記の接続元アドレスだけがあります。利用者を転送する中継は、いずれかを付与する必要があります。"
   }
 }
