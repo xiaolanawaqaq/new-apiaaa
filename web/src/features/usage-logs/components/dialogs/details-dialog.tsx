@@ -98,6 +98,7 @@ import {
   renderLogContent,
 } from '../../lib/format'
 import { buildQuotaAuditOperation } from '../../lib/quota-audit-operation'
+import { relayChainClient } from '../../lib/relay-chain'
 import {
   formatCapturedHeaders,
   getLogTypeConfig,
@@ -643,6 +644,11 @@ export function DetailsDialog(props: DetailsDialogProps) {
   // relay that forwarded nothing reads as "not provided" instead of looking
   // like the address rows are broken.
   const showRequestSource = props.isAdmin && canViewIp && Boolean(props.log.ip)
+  // Rows written before the backend picked the client out of the chain keep the
+  // raw chain only, so derive the address there.
+  const forwardedClient =
+    other?.admin_info?.forwarded_client_ip ||
+    relayChainClient(other?.admin_info?.forwarded_for)
   const adminInfo = other?.admin_info
   const topupAuditFields =
     isTopup && props.isAdmin && adminInfo
@@ -1571,14 +1577,10 @@ export function DetailsDialog(props: DetailsDialogProps) {
             ) : null}
             <DetailRow
               label={t('Forwarded client IP')}
-              value={
-                other?.admin_info?.forwarded_client_ip
-                  ? String(other.admin_info.forwarded_client_ip)
-                  : t('Not provided')
-              }
-              mono={Boolean(other?.admin_info?.forwarded_client_ip)}
+              value={forwardedClient || t('Not provided')}
+              mono={Boolean(forwardedClient)}
             />
-            {!other?.admin_info?.forwarded_client_ip && (
+            {!forwardedClient && (
               <p className='text-muted-foreground text-[11px] leading-relaxed'>
                 {t(
                   'The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.'

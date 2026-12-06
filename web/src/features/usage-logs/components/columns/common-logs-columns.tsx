@@ -69,6 +69,7 @@ import {
   renderAuditContent,
   renderLogContent,
 } from '../../lib/format'
+import { relayChainClient } from '../../lib/relay-chain'
 import {
   isDisplayableLogType,
   isTimingLogType,
@@ -689,7 +690,10 @@ export function useCommonLogsColumns(
           // A reseller's traffic reaches this server from the reseller, and
           // its own client address only exists in the forwarded chain.
           const relayIp = adminInfo?.upstream_relay_ip
-          const forwardedClient = adminInfo?.forwarded_client_ip
+          // Older rows carry the raw chain only, so derive the client there.
+          const forwardedClient =
+            adminInfo?.forwarded_client_ip ||
+            relayChainClient(adminInfo?.forwarded_for)
           if (!ip) {
             return <span className='text-muted-foreground text-sm'>—</span>
           }

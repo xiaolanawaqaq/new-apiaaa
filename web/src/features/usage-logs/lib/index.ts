@@ -31,6 +31,9 @@ export {
   isViolationFeeLog,
 } from './format'
 
+// Relay address chain
+export { relayChainClient } from './relay-chain'
+
 // Response model diagnostics
 export { isResponseModelMismatch } from './response-model'
 
