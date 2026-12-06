@@ -7887,6 +7887,7 @@
     "user": "người dùng",
     "Not provided": "Chưa cung cấp",
     "Recorded IP": "IP đã ghi",
-    "The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.": "Bên gọi không gửi tiêu đề IP người dùng nào (X-Forwarded-For, Forwarded RFC 7239, CF-Connecting-IP, X-Real-IP), nên chỉ có địa chỉ kết nối ở trên. Trung chuyển muốn chuyển tiếp người dùng của mình phải gửi một trong số đó."
+    "The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.": "Bên gọi không gửi tiêu đề IP người dùng nào (X-Forwarded-For, Forwarded RFC 7239, CF-Connecting-IP, X-Real-IP), nên chỉ có địa chỉ kết nối ở trên. Trung chuyển muốn chuyển tiếp người dùng của mình phải gửi một trong số đó.",
+    "Forwarded chain": "Chuỗi chuyển tiếp"
   }
 }

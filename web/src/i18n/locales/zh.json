@@ -7911,6 +7911,7 @@
     "user": "用户",
     "Not provided": "未提供",
     "Recorded IP": "记录的 IP",
-    "The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.": "调用方没有发送任何客户端 IP 头（X-Forwarded-For、RFC 7239 Forwarded、CF-Connecting-IP、X-Real-IP），所以只有上面这一个连接地址。中转站要透传它的用户，必须带上其中一个头。"
+    "The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.": "调用方没有发送任何客户端 IP 头（X-Forwarded-For、RFC 7239 Forwarded、CF-Connecting-IP、X-Real-IP），所以只有上面这一个连接地址。中转站要透传它的用户，必须带上其中一个头。",
+    "Forwarded chain": "转发链"
   }
 }

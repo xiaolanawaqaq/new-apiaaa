@@ -26,6 +26,9 @@ import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 
+import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store'
+
 import { usageLogSchema, type UsageLog } from '../../data/schema'
 import { useCommonLogsColumns } from '../columns/common-logs-columns'
 import { UsageLogsMobileList } from '../usage-logs-mobile-card'
@@ -336,4 +339,30 @@ it('shows loading placeholders without displaying stale log fields', () => {
   expect(
     screen.queryByRole('button', { name: /^Model:/ })
   ).not.toBeInTheDocument()
+})
+
+it('shows the recorded IP and the relay user address on an admin card', async () => {
+  useAuthStore.setState((state) => ({
+    auth: {
+      ...state.auth,
+      user: { id: 1, username: 'root', role: ROLE.SUPER_ADMIN },
+      accessToken: 'x',
+      accessExpiresAt: Math.floor(Date.now() / 1000) + 3600,
+      bootstrapState: 'complete',
+    },
+  }))
+  renderLogs({
+    logs: [
+      {
+        ...log,
+        ip: '82.157.178.5',
+        other: JSON.stringify({
+          admin_info: { forwarded_for: '120.239.48.134, 10.0.0.6' },
+        }),
+      },
+    ],
+  })
+
+  expect(await screen.findByText('82.157.178.5')).toBeVisible()
+  expect(screen.getByText('user 120.239.48.134')).toBeVisible()
 })

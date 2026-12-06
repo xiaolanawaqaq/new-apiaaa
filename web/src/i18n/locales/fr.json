@@ -7887,6 +7887,7 @@
     "user": "utilisateur",
     "Not provided": "Non fourni",
     "Recorded IP": "IP enregistrée",
-    "The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.": "L’appelant n’a envoyé aucun en-tête d’IP client (X-Forwarded-For, Forwarded RFC 7239, CF-Connecting-IP, X-Real-IP) : seule l’adresse de connexion ci-dessus existe. Un relais qui transmet ses utilisateurs doit en envoyer un."
+    "The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.": "L’appelant n’a envoyé aucun en-tête d’IP client (X-Forwarded-For, Forwarded RFC 7239, CF-Connecting-IP, X-Real-IP) : seule l’adresse de connexion ci-dessus existe. Un relais qui transmet ses utilisateurs doit en envoyer un.",
+    "Forwarded chain": "Chaîne de transfert"
   }
 }

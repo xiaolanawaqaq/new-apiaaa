@@ -715,6 +715,16 @@ export function useCommonLogsColumns(
                   {`${t('via')} ${relayIp}`}
                 </span>
               )}
+              {!forwardedClient &&
+                adminInfo?.forwarded_for &&
+                sensitiveVisible && (
+                  <span
+                    className='text-foreground/70 max-w-[160px] truncate font-mono text-[10px]'
+                    title={`${t('Forwarded chain')}: ${adminInfo.forwarded_for}`}
+                  >
+                    {adminInfo.forwarded_for}
+                  </span>
+                )}
               {forwardedClient && sensitiveVisible && (
                 <span
                   className='text-foreground/80 max-w-[160px] truncate font-mono text-[11px] font-medium'
