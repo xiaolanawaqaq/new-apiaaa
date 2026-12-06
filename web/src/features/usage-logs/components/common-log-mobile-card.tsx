@@ -33,6 +33,7 @@ import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
 
 import type { UsageLog } from '../data/schema'
 import { formatModelName, logTokenName, parseLogOther } from '../lib/format'
+import { relayChainClient } from '../lib/relay-chain'
 import {
   getLogTypeConfig,
   isDisplayableLogType,
@@ -61,6 +62,8 @@ type LogField = {
 export function CommonLogMobileCard<TData>(props: {
   log: UsageLog
   cells: Map<string, Cell<TData, unknown>>
+  /** Set for an administrator who may read the recorded address. */
+  canViewIp?: boolean
 }) {
   const { t } = useTranslation()
   const context = useUsageLogsContext()
@@ -72,6 +75,10 @@ export function CommonLogMobileCard<TData>(props: {
   const model = formatModelName(log)
   const config = getLogTypeConfig(log.type)
   const group = log.group || other?.group || ''
+  // A relay's own client appears only in the forwarded chain.
+  const relayUser =
+    other?.admin_info?.forwarded_client_ip ||
+    relayChainClient(other?.admin_info?.forwarded_for)
   const groupRatio =
     other?.user_group_ratio != null && other.user_group_ratio !== -1
       ? other.user_group_ratio
@@ -217,6 +224,16 @@ export function CommonLogMobileCard<TData>(props: {
             </div>
           )}
       </div>
+      {props.canViewIp && log.ip && (
+        <div className='text-muted-foreground flex min-w-0 flex-col gap-0.5 font-mono text-xs'>
+          <span className='truncate'>{log.ip}</span>
+          {relayUser && (
+            <span className='text-foreground/80 truncate font-medium'>
+              {`${t('user')} ${relayUser}`}
+            </span>
+          )}
+        </div>
+      )}
       {visibleMetadata.length > 0 && (
         <div className='grid min-w-0 grid-cols-2 gap-x-4 gap-y-0.5'>
           {visibleMetadata.map((id) => {

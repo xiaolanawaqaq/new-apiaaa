@@ -717,8 +717,8 @@ export function useCommonLogsColumns(
               )}
               {forwardedClient && sensitiveVisible && (
                 <span
-                  className='text-muted-foreground/70 max-w-[160px] truncate font-mono text-[10px]'
-                  title={forwardedClient}
+                  className='text-foreground/80 max-w-[160px] truncate font-mono text-[11px] font-medium'
+                  title={`${t('Relay user IP')}: ${forwardedClient}`}
                 >
                   {`${t('user')} ${forwardedClient}`}
                 </span>
