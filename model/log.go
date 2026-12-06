@@ -167,7 +167,7 @@ func formatUserLogs(logs []*Log, startIdx int, adminReader bool) {
 		if !adminReader {
 			hideLogIpForOwner(logs[i])
 		}
-		logs[i].Other = formatLogOtherJSON(logs[i].Other, visibility)
+		logs[i].Other = formatLogOtherJSON(logs[i].Other, logs[i].Ip, visibility)
 	}
 	assignDisplayLogIds(logs, startIdx)
 }
@@ -176,7 +176,7 @@ func formatUserLogs(logs []*Log, startIdx int, adminReader bool) {
 // admin_info. Root callers must not pass their results through this formatter.
 func FormatAdminLogs(logs []*Log) {
 	for i := range logs {
-		logs[i].Other = formatLogOtherJSON(logs[i].Other, logOtherVisibilityAdmin)
+		logs[i].Other = formatLogOtherJSON(logs[i].Other, logs[i].Ip, logOtherVisibilityAdmin)
 	}
 }
 
@@ -184,7 +184,7 @@ func FormatAdminLogs(logs []*Log) {
 // without removing root-only diagnostics.
 func FormatRootLogs(logs []*Log) {
 	for i := range logs {
-		logs[i].Other = formatLogOtherJSON(logs[i].Other, logOtherVisibilityRoot)
+		logs[i].Other = formatLogOtherJSON(logs[i].Other, logs[i].Ip, logOtherVisibilityRoot)
 	}
 }
 
@@ -677,7 +677,7 @@ func StreamAllLogs(ctx context.Context, filter LogFilter, role int, fn func(*Log
 			}
 			log.ChannelName = name
 		}
-		log.Other = formatLogOtherJSON(log.Other, visibility)
+		log.Other = formatLogOtherJSON(log.Other, log.Ip, visibility)
 		return fn(log)
 	})
 }
@@ -701,7 +701,7 @@ func StreamUserLogs(ctx context.Context, userId int, filter LogFilter, adminRead
 		if !adminReader {
 			hideLogIpForOwner(log)
 		}
-		log.Other = formatLogOtherJSON(log.Other, visibility)
+		log.Other = formatLogOtherJSON(log.Other, log.Ip, visibility)
 		return fn(log)
 	})
 }

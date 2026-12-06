@@ -132,6 +132,16 @@ func TestRecordRequestIpAddrsKeepsRelayAndForwardedClient(t *testing.T) {
 			wantChain:    "198.51.100.7",
 		},
 		{
+			// The reseller appends its own private hop, and the trusted private
+			// ranges must not turn that hop into the client.
+			name:         "reseller chain with a private hop",
+			trusted:      []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"},
+			remoteAddr:   "82.157.178.5:4000",
+			forwardedFor: "120.239.48.134, 10.0.0.6",
+			wantChain:    "120.239.48.134, 10.0.0.6",
+			wantClient:   "120.239.48.134",
+		},
+		{
 			name:       "direct client",
 			trusted:    []string{"192.0.2.1"},
 			remoteAddr: "203.0.113.10:4000",
@@ -160,4 +170,26 @@ func TestRecordRequestIpAddrsKeepsRelayAndForwardedClient(t *testing.T) {
 			assert.Equal(t, tc.wantClient, adminInfo[common.LogOtherForwardedClientKey])
 		})
 	}
+}
+
+func TestFormatLogOtherBackfillsForwardedClientIP(t *testing.T) {
+	legacy := `{"admin_info":{"forwarded_for":"120.239.48.134, 10.0.0.6"},"model_price":0}`
+	require.JSONEq(t,
+		`{"admin_info":{"forwarded_for":"120.239.48.134, 10.0.0.6","forwarded_client_ip":"120.239.48.134"},"model_price":0}`,
+		formatLogOtherJSON(legacy, "82.157.178.5", logOtherVisibilityAdmin))
+
+	// A row whose recorded ip already is the forwarded client gains nothing.
+	unchanged := `{"admin_info":{"forwarded_for":"120.239.48.134, 10.0.0.6"}}`
+	require.JSONEq(t, unchanged,
+		formatLogOtherJSON(unchanged, "120.239.48.134", logOtherVisibilityAdmin))
+
+	// Only public addresses count; a row with only local hops keeps saying
+	// "not provided" instead of inventing a client.
+	localOnly := `{"admin_info":{"forwarded_for":"10.0.0.6, 172.17.0.1"}}`
+	require.JSONEq(t, localOnly,
+		formatLogOtherJSON(localOnly, "82.157.178.5", logOtherVisibilityAdmin))
+
+	// The user projection hides admin_info before the backfill matters.
+	require.JSONEq(t, `{"model_price":0.25}`,
+		formatLogOtherJSON(`{"admin_info":{"forwarded_for":"198.51.100.7"},"model_price":0.25}`, "203.0.113.10", logOtherVisibilityUser))
 }

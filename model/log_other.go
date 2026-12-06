@@ -226,10 +226,51 @@ func normalizeLegacyRejectReason(values map[string]json.RawMessage) bool {
 	return true
 }
 
+// backfillForwardedClientIP derives the forwarded client address for rows
+// recorded before the chain was resolved from the headers. Those rows kept
+// forwarded_for but no forwarded_client_ip, so the console said "not provided"
+// while printing the chain right below it.
+func backfillForwardedClientIP(values map[string]json.RawMessage, recordedIP string) bool {
+	rawAdminInfo, exists := values[logOtherAdminInfoKey]
+	if !exists {
+		return false
+	}
+	var adminInfo map[string]json.RawMessage
+	if err := common.Unmarshal(rawAdminInfo, &adminInfo); err != nil || adminInfo == nil {
+		return false
+	}
+	if _, exists := adminInfo[common.LogOtherForwardedClientKey]; exists {
+		return false
+	}
+	rawChain, exists := adminInfo[common.LogOtherForwardedForKey]
+	if !exists {
+		return false
+	}
+	var chain string
+	if err := common.Unmarshal(rawChain, &chain); err != nil {
+		return false
+	}
+	clientIP := common.FirstPublicForwardedIP(chain, common.NormalizeRequestIP(recordedIP))
+	if clientIP == "" || clientIP == common.NormalizeRequestIP(recordedIP) {
+		return false
+	}
+	encodedClientIP, err := common.Marshal(clientIP)
+	if err != nil {
+		return false
+	}
+	adminInfo[common.LogOtherForwardedClientKey] = encodedClientIP
+	encodedAdminInfo, err := common.Marshal(adminInfo)
+	if err != nil {
+		return false
+	}
+	values[logOtherAdminInfoKey] = encodedAdminInfo
+	return true
+}
+
 // formatLogOtherJSON applies the role projection while keeping untouched JSON
 // values as RawMessage. This preserves integers larger than JavaScript's safe
 // range instead of round-tripping them through float64.
-func formatLogOtherJSON(value string, visibility logOtherVisibility) string {
+func formatLogOtherJSON(value string, recordedIP string, visibility logOtherVisibility) string {
 	if value == "" {
 		return ""
 	}
@@ -258,6 +299,9 @@ func formatLogOtherJSON(value string, visibility logOtherVisibility) string {
 		}
 	} else {
 		changed = normalizeLegacyRejectReason(values)
+		if backfillForwardedClientIP(values, recordedIP) {
+			changed = true
+		}
 		if visibility == logOtherVisibilityAdmin {
 			if _, exists := values[logOtherRootInfoKey]; exists {
 				delete(values, logOtherRootInfoKey)

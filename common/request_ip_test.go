@@ -163,3 +163,14 @@ func TestIsPublicIp(t *testing.T) {
 	assert.False(t, IsPublicIp(""))
 	assert.False(t, IsPublicIp("not-an-ip"))
 }
+
+func TestFirstPublicForwardedIP(t *testing.T) {
+	assert.Equal(t, "120.239.48.134", FirstPublicForwardedIP("120.239.48.134, 10.0.0.6"))
+	assert.Equal(t, "198.51.100.7", FirstPublicForwardedIP("10.0.0.6, 198.51.100.7"))
+	assert.Equal(t, "", FirstPublicForwardedIP("10.0.0.6, 172.17.0.1"))
+	assert.Equal(t, "", FirstPublicForwardedIP(""))
+	assert.Equal(t, "", FirstPublicForwardedIP("not-an-ip, unknown"))
+	// The recorded address is skipped, but a later public hop still counts.
+	assert.Equal(t, "198.51.100.7", FirstPublicForwardedIP("203.0.113.10, 198.51.100.7", "203.0.113.10"))
+	assert.Equal(t, "", FirstPublicForwardedIP("203.0.113.10", "203.0.113.10"))
+}

@@ -146,10 +146,26 @@ func IsPublicIp(ip string) bool {
 	return !parsed.IsLoopback() && !parsed.IsPrivate() && !parsed.IsLinkLocalUnicast() && !parsed.IsUnspecified()
 }
 
+// FirstPublicForwardedIP returns the leftmost publicly routable address in a
+// forwarding chain. The rightmost hops are the proxies that appended
+// themselves and are usually private, so the first public address is the one a
+// relay claims as its user. Any address in exclude (the recorded address) is
+// skipped.
+func FirstPublicForwardedIP(chain string, exclude ...string) string {
+	for part := range strings.SplitSeq(chain, ",") {
+		ip := NormalizeRequestIP(part)
+		if ip == "" || !IsPublicIp(ip) || slices.Contains(exclude, ip) {
+			continue
+		}
+		return ip
+	}
+	return ""
+}
+
 // RequestIpAddrs describes where a request came from. RelayIp is the address
 // this server actually connected to, which for a reseller's traffic is the
-// reseller's server. ForwardedIp is the first address the request claims for its
-// client that is neither the recorded address nor the relay.
+// reseller's server. ForwardedIp is the first public address the request claims
+// for its client, skipping the connecting peer and any local hop.
 type RequestIpAddrs struct {
 	ClientIp     string
 	RelayIp      string
@@ -172,8 +188,12 @@ func RequestIpAddrsOf(c *gin.Context) RequestIpAddrs {
 		}
 	}
 	addrs.ForwardedFor = strings.TrimSpace(c.Request.Header.Get("X-Forwarded-For"))
+	// Skip the connecting peer only. When this server trusts the relay,
+	// c.ClientIP() already resolved to the forwarded client and the two are
+	// equal; when it does not, the peer is still the recorded address and the
+	// client exists only in the chain.
 	for _, value := range candidates {
-		if value.IP == addrs.ClientIp || value.IP == addrs.RelayIp || !IsPublicIp(value.IP) {
+		if value.IP == addrs.RelayIp || !IsPublicIp(value.IP) {
 			continue
 		}
 		addrs.ForwardedIp = value.IP
