@@ -193,3 +193,25 @@ func TestFormatLogOtherBackfillsForwardedClientIP(t *testing.T) {
 	require.JSONEq(t, `{"model_price":0.25}`,
 		formatLogOtherJSON(`{"admin_info":{"forwarded_for":"198.51.100.7"},"model_price":0.25}`, "203.0.113.10", logOtherVisibilityUser))
 }
+
+// TestFormatAdminLogsBackfillsRelayUserIPFromProductionRow feeds the exact row
+// the console reads: it kept the forwarded chain but no client field, so the
+// address has to be derived while formatting.
+func TestFormatAdminLogsBackfillsRelayUserIPFromProductionRow(t *testing.T) {
+	logs := []*Log{{
+		Id: 22967,
+		Ip: "82.157.178.5",
+		Other: `{"admin_info":{"is_multi_key":true,"multi_key_index":0,` +
+			`"forwarded_for":"120.239.48.134, 10.0.0.6",` +
+			`"user_agent":"deepseek-harness/0.2.3"}}`,
+	}}
+
+	FormatAdminLogs(logs)
+
+	values, err := common.StrToMap(logs[0].Other)
+	require.NoError(t, err)
+	adminInfo, ok := values["admin_info"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "120.239.48.134", adminInfo[common.LogOtherForwardedClientKey])
+	assert.Equal(t, "120.239.48.134, 10.0.0.6", adminInfo[common.LogOtherForwardedForKey])
+}
