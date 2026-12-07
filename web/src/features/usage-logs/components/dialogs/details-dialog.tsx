@@ -1582,9 +1582,14 @@ export function DetailsDialog(props: DetailsDialogProps) {
             />
             {!forwardedClient && (
               <p className='text-muted-foreground text-[11px] leading-relaxed'>
-                {t(
-                  'The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.'
-                )}
+                {other?.admin_info?.forwarded_for
+                  ? t(
+                      'The relay forwarded only internal addresses ({{chain}}), so the end user is unknown.',
+                      { chain: String(other.admin_info.forwarded_for) }
+                    )
+                  : t(
+                      'The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.'
+                    )}
               </p>
             )}
             {other?.admin_info?.forwarded_for ? (

@@ -7888,6 +7888,8 @@
     "Not provided": "Не предоставлен",
     "Recorded IP": "Записанный IP",
     "The caller sent no client IP header (X-Forwarded-For, RFC 7239 Forwarded, CF-Connecting-IP, X-Real-IP), so only the connecting address above exists. A relay that passes its users must forward one of them.": "Вызывающая сторона не прислала ни одного заголовка клиентского IP (X-Forwarded-For, Forwarded RFC 7239, CF-Connecting-IP, X-Real-IP), поэтому есть только адрес подключения выше. Ретранслятор, передающий своих пользователей, должен отправлять один из них.",
-    "Forwarded chain": "Цепочка пересылки"
+    "Forwarded chain": "Цепочка пересылки",
+    "The relay forwarded only internal addresses ({{chain}}), so the end user is unknown.": "Ретранслятор передал только внутренние адреса ({{chain}}), поэтому конечный пользователь неизвестен.",
+    "internal": "внутр."
   }
 }

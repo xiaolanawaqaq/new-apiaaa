@@ -716,10 +716,13 @@ export function useCommonLogsColumns(
               )}
               {!forwardedClient && adminInfo?.forwarded_for && (
                 <span
-                  className='text-foreground/70 max-w-[160px] truncate font-mono text-[10px]'
-                  title={`${t('Forwarded chain')}: ${adminInfo.forwarded_for}`}
+                  className='text-muted-foreground max-w-[160px] truncate font-mono text-[10px]'
+                  title={t(
+                    'The relay forwarded only internal addresses ({{chain}}), so the end user is unknown.',
+                    { chain: adminInfo.forwarded_for }
+                  )}
                 >
-                  {adminInfo.forwarded_for}
+                  {`${t('internal')} ${adminInfo.forwarded_for}`}
                 </span>
               )}
               {forwardedClient && (
