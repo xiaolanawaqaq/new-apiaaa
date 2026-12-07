@@ -60,6 +60,9 @@ type ChannelSelectorDialogProps = {
   channelEndpoints: Record<number, string>
   onChannelEndpointsChange: (endpoints: Record<number, string>) => void
   onConfirm: (selectedIds: number[]) => void
+  /** Auto-sync only needs channel IDs; hide the per-channel endpoint column. */
+  showEndpoint?: boolean
+  emptyContent?: string
 }
 
 // Synthesized presets from `controller/ratio_sync.go` always carry stable
@@ -79,6 +82,8 @@ export function ChannelSelectorDialog({
   channelEndpoints,
   onChannelEndpointsChange,
   onConfirm,
+  showEndpoint = true,
+  emptyContent,
 }: ChannelSelectorDialogProps) {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
@@ -118,8 +123,8 @@ export function ChannelSelectorDialog({
     return option ? endpoint : 'custom'
   }
 
-  const columns = useMemo<ColumnDef<UpstreamChannel>[]>(
-    () => [
+  const columns = useMemo<ColumnDef<UpstreamChannel>[]>(() => {
+    const allColumns: ColumnDef<UpstreamChannel>[] = [
       {
         id: 'select',
         size: 44,
@@ -273,9 +278,11 @@ export function ChannelSelectorDialog({
           )
         },
       },
-    ],
-    [channelEndpoints, t, updateEndpoint]
-  )
+    ]
+    return showEndpoint
+      ? allColumns
+      : allColumns.filter((column) => column.id !== 'endpoint')
+  }, [channelEndpoints, showEndpoint, t, updateEndpoint])
 
   const filteredChannels = useMemo(() => {
     if (!debouncedSearch.trim()) return channels
@@ -365,7 +372,7 @@ export function ChannelSelectorDialog({
             }
             return part === 'header' ? 'h-11 align-middle' : 'align-middle'
           }}
-          emptyContent={t('No channels found')}
+          emptyContent={emptyContent ?? t('No channels found')}
           emptyCellClassName='h-24 text-center'
         />
 

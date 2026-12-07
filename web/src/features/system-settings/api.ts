@@ -22,6 +22,8 @@ import type {
   ConfirmPaymentComplianceResponse,
   FetchUpstreamRatiosRequest,
   LogCleanupTask,
+  PricingAutoSyncRunRequest,
+  PricingAutoSyncRunResponse,
   SystemOptionsResponse,
   SystemTaskListResponse,
   SystemTaskFilters,
@@ -121,6 +123,16 @@ export async function getUpstreamChannels() {
 export async function fetchUpstreamRatios(request: FetchUpstreamRatiosRequest) {
   const res = await api.post<UpstreamRatiosResponse>(
     '/api/ratio_sync/fetch',
+    request
+  )
+  return res.data
+}
+
+export async function runPricingAutoSync(
+  request: PricingAutoSyncRunRequest = {}
+) {
+  const res = await api.post<PricingAutoSyncRunResponse>(
+    '/api/ratio_sync/auto/run',
     request
   )
   return res.data

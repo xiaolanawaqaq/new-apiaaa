@@ -495,3 +495,41 @@ export type UpstreamRatiosResponse = {
     test_results: TestResult[]
   }
 }
+
+// ---------------------------------------------------------------------------
+// Automatic upstream price sync
+// ---------------------------------------------------------------------------
+
+export type PricingAutoSyncOptions = {
+  PricingAutoSyncEnabled: string
+  PricingAutoSyncIntervalHours: string
+  PricingAutoSyncChannelIDs: string
+  PricingAutoSyncIncludePresets: string
+  PricingAutoSyncAddModels: string
+  PricingAutoSyncLastRun: string
+  PricingAutoSyncLastResult: string
+}
+
+export type PricingAutoSyncSourceError = {
+  source: string
+  error: string
+}
+
+export type PricingAutoSyncResult = {
+  ran_at: number
+  applied: number
+  unchanged: number
+  created_models: string[]
+  errors: PricingAutoSyncSourceError[]
+  sources: string[]
+}
+
+export type PricingAutoSyncRunRequest = {
+  dry_run?: boolean
+}
+
+export type PricingAutoSyncRunResponse = {
+  success: boolean
+  message?: string
+  data?: PricingAutoSyncResult
+}
