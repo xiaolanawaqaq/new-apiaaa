@@ -53,9 +53,12 @@ var pricingSyncFieldOptionKeys = map[string]string{
 }
 
 var (
-	pricingModelVendorPrefixPattern  = regexp.MustCompile(`^[a-z0-9_.-]+/`)
-	pricingModelRegionPrefixPattern  = regexp.MustCompile(`^[a-z]{2}:`)
-	pricingModelVariantSuffixPattern = regexp.MustCompile(`-(?:free|latest|preview)$`)
+	pricingModelVendorPrefixPattern = regexp.MustCompile(`^[a-z0-9_.-]+/`)
+	pricingModelRegionPrefixPattern = regexp.MustCompile(`^[a-z]{2}:`)
+	// -free marks a separate free tier, not an alternative spelling of the paid
+	// model. Stripping it here would match a free model against a paid upstream
+	// entry and start charging for something the operator publishes as free.
+	pricingModelVariantSuffixPattern = regexp.MustCompile(`-(?:latest|preview)$`)
 	pricingModelDate8SuffixPattern   = regexp.MustCompile(`-(?:19|20)\d{6}$`)
 	pricingModelDate6SuffixPattern   = regexp.MustCompile(`-\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$`)
 )

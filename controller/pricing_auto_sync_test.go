@@ -37,6 +37,9 @@ func TestNormalizePricingModelName(t *testing.T) {
 		{"deepseek-v4.1-flash-1017", "deepseek-v4-1-flash-1017"},
 		{"Some_Model.Name", "some-model-name"},
 		{"  OpenAI/GPT-4O  ", "gpt-4o"},
+		// A free tier must not collapse into the paid name; otherwise a free
+		// model inherits the paid price on the next sync.
+		{"deepseek-v4.1-flash-free", "deepseek-v4-1-flash-free"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.in, func(t *testing.T) {
