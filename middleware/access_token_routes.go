@@ -173,6 +173,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"DELETE /api/custom-oauth-provider/:id":     accessTokenScopeRule("option:write"),
 	"GET /api/ratio_sync/channels":              accessTokenScopeRule("option:read"),
 	"POST /api/ratio_sync/fetch":                accessTokenScopeRule("option:write"),
+	"POST /api/ratio_sync/auto/run":             accessTokenScopeRule("option:write"),
 
 	// router/api-router.go: /api/performance, /api/system-task, /api/system-info
 	"GET /api/performance/stats":                   accessTokenScopeRule("ops:read"),
@@ -238,7 +239,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"DELETE /api/redemption/:id":     accessTokenScopeRule("redemption:write"),
 
 	// router/api-router.go: /api/audit, /api/log, /api/data
-	"GET /api/audit/self":                       accessTokenScopeRule("usage:read"),
+	"GET /api/audit/self": accessTokenScopeRule("usage:read"),
 	// Generated image records are part of the log review surfaces.
 	"GET /api/generated-images/":                accessTokenScopeRule("log:read"),
 	"GET /api/generated-images/stats":           accessTokenScopeRule("log:read"),

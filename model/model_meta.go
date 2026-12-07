@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 const (
@@ -408,6 +409,73 @@ func GetVendorModelCounts() (map[int64]int64, error) {
 func GetAllModels(offset int, limit int) ([]*Model, error) {
 	models, _, err := SearchModels("", "", "", "", offset, limit)
 	return models, err
+}
+
+// GetAllModelNames returns every catalog model name, including disabled ones.
+func GetAllModelNames() ([]string, error) {
+	var names []string
+	err := DB.Model(&Model{}).Pluck("model_name", &names).Error
+	return names, err
+}
+
+// CreateMissingModels inserts catalog records for names that are not in the
+// catalog yet. Existing names, including duplicates introduced concurrently,
+// are ignored; the returned slice lists the names that were inserted.
+func CreateMissingModels(names []string) ([]string, error) {
+	created := make([]string, 0)
+	if len(names) == 0 {
+		return created, nil
+	}
+	err := metadataTransaction(func(tx *gorm.DB) error {
+		unique := make([]string, 0, len(names))
+		seen := make(map[string]struct{}, len(names))
+		for _, name := range names {
+			name = strings.TrimSpace(name)
+			if name == "" {
+				continue
+			}
+			if _, exists := seen[name]; exists {
+				continue
+			}
+			seen[name] = struct{}{}
+			unique = append(unique, name)
+		}
+		if len(unique) == 0 {
+			return nil
+		}
+		var existing []string
+		if err := tx.Model(&Model{}).Where("model_name IN ?", unique).Pluck("model_name", &existing).Error; err != nil {
+			return err
+		}
+		existingNames := make(map[string]struct{}, len(existing))
+		for _, name := range existing {
+			existingNames[name] = struct{}{}
+		}
+		now := common.GetTimestamp()
+		records := make([]Model, 0, len(unique))
+		for _, name := range unique {
+			if _, exists := existingNames[name]; exists {
+				continue
+			}
+			records = append(records, Model{
+				ModelName:    name,
+				Status:       1,
+				SyncOfficial: 0,
+				CreatedTime:  now,
+				UpdatedTime:  now,
+			})
+			created = append(created, name)
+		}
+		if len(records) == 0 {
+			return nil
+		}
+		return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&records).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(created)
+	return created, nil
 }
 
 // ModelConnection describes an enabled route independently of catalog visibility or price.

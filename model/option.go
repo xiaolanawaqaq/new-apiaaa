@@ -196,6 +196,12 @@ func InitOptionMap() {
 	common.OptionMap["AutomaticDisableStatusCodes"] = operation_setting.AutomaticDisableStatusCodesToString()
 	common.OptionMap["AutomaticRetryStatusCodes"] = operation_setting.AutomaticRetryStatusCodesToString()
 	common.OptionMap["ExposeRatioEnabled"] = strconv.FormatBool(ratio_setting.IsExposeRatioEnabled())
+	// 上游价格自动同步：默认关闭，间隔 24 小时，默认启用预设兜底。
+	common.OptionMap["PricingAutoSyncEnabled"] = "false"
+	common.OptionMap["PricingAutoSyncIntervalHours"] = "24"
+	common.OptionMap["PricingAutoSyncChannelIDs"] = "[]"
+	common.OptionMap["PricingAutoSyncIncludePresets"] = "true"
+	common.OptionMap["PricingAutoSyncAddModels"] = "false"
 
 	// 自动添加所有注册的模型配置
 	modelConfigs := config.GlobalConfig.ExportAllConfigs()

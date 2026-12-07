@@ -144,6 +144,9 @@ func main() {
 	go model.SyncOptions(common.SyncFrequency)
 	go controller.SyncTaskPlugins()
 
+	// 上游价格自动同步：每分钟检查一次是否到期，仅 master 实例执行
+	controller.StartPricingAutoSyncTask()
+
 	// 周期性重载授权策略，保证多节点/多 master 部署下权限变更能传播到每个实例
 	go authz.StartPolicySync(common.SyncFrequency)
 
