@@ -481,29 +481,14 @@ func buildPricingAutoSyncPlan(localData map[string]any, localNames []string, sou
 	}
 
 	if addModels {
-		catalogNormalized := make(map[string]struct{}, len(catalog))
-		for name := range catalog {
-			key := normalizePricingModelName(name)
-			if key != "" {
-				catalogNormalized[key] = struct{}{}
+		// Only this site's own inventory is created. An upstream catalog (models.dev
+		// alone lists thousands) is a price reference, not a list of models the
+		// operator sells, so importing from it would bury the real ones.
+		for _, localName := range localNames {
+			if catalog[localName] {
+				continue
 			}
-		}
-		seen := make(map[string]struct{})
-		for _, index := range indexes {
-			for upstreamName := range index.values {
-				if upstreamName == "" || catalog[upstreamName] {
-					continue
-				}
-				key := normalizePricingModelName(upstreamName)
-				if _, exists := catalogNormalized[key]; exists {
-					continue
-				}
-				if _, exists := seen[upstreamName]; exists {
-					continue
-				}
-				seen[upstreamName] = struct{}{}
-				plan.ModelsToCreate = append(plan.ModelsToCreate, upstreamName)
-			}
+			plan.ModelsToCreate = append(plan.ModelsToCreate, localName)
 		}
 		sort.Strings(plan.ModelsToCreate)
 	}

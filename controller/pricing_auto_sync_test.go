@@ -151,19 +151,20 @@ func TestPricingAutoSyncPlanPriorityAndNormalization(t *testing.T) {
 	}
 }
 
-func TestPricingAutoSyncPlanAddModelsSkipsCatalogAndNormalizedDuplicates(t *testing.T) {
+func TestPricingAutoSyncPlanAddModelsOnlyCoversLocalInventory(t *testing.T) {
+	// The upstream catalog lists far more models than this site sells. Only the
+	// local inventory that is missing from the catalog may be created; otherwise
+	// a models.dev sync would import thousands of models nobody routes to.
 	source := pricingAutoSyncTestSource("models.dev", map[string]any{
 		"model_ratio": map[string]float64{
-			"brand-new-model":  1,
-			"local-model":      1,
-			"bigmodel/GLM-5.3": 1,
+			"brand-new-model": 1,
+			"catalog-model":   1,
 		},
 	})
-	plan := buildPricingAutoSyncPlan(nil, nil, []pricingAutoSyncSource{source}, true, map[string]bool{
-		"local-model": true,
-		"glm-5.3":     true,
+	plan := buildPricingAutoSyncPlan(nil, []string{"mine", "catalog-model"}, []pricingAutoSyncSource{source}, true, map[string]bool{
+		"catalog-model": true,
 	})
-	assert.Equal(t, []string{"brand-new-model"}, plan.ModelsToCreate)
+	assert.Equal(t, []string{"mine"}, plan.ModelsToCreate)
 }
 
 func TestCreateMissingModelsIsIdempotent(t *testing.T) {
