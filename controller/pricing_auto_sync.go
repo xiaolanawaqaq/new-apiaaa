@@ -514,6 +514,42 @@ func buildPricingAutoSyncPlan(localData map[string]any, localNames []string, sou
 	return plan
 }
 
+// filterNoopPricingSelections drops selections whose merged configuration is
+// already what the model stores. A model-level price can be configured without
+// touching the global option maps, so the plan's comparison against those maps
+// occasionally reports a change that is already applied; counting those would
+// make every scheduled run report work it did not do.
+func filterNoopPricingSelections(selections []pricingAutoSyncSelection, configs map[string]model.PricingValues) []pricingAutoSyncSelection {
+	if len(selections) == 0 {
+		return selections
+	}
+	filtered := make([]pricingAutoSyncSelection, 0, len(selections))
+	for _, selection := range selections {
+		configured := configs[selection.ModelName]
+		if selectionIsNoop(configured, selection.Overrides) {
+			continue
+		}
+		filtered = append(filtered, selection)
+	}
+	return filtered
+}
+
+func selectionIsNoop(configured model.PricingValues, overrides map[string]any) bool {
+	for key, value := range overrides {
+		current, exists := configured[key]
+		if !exists {
+			if value == nil {
+				continue
+			}
+			return false
+		}
+		if !valuesEqual(current, value) {
+			return false
+		}
+	}
+	return true
+}
+
 func buildPricingAutoSyncChanges(selections []pricingAutoSyncSelection, configs map[string]model.PricingValues) []model.ModelPricingChange {
 	changes := make([]model.ModelPricingChange, 0, len(selections))
 	for _, selection := range selections {
@@ -656,6 +692,7 @@ func runPricingAutoSync(ctx context.Context, cfg pricingAutoSyncConfig, dryRun b
 	if err != nil {
 		return result, err
 	}
+	plan.Selections = filterNoopPricingSelections(plan.Selections, configs)
 
 	result.Unchanged = plan.Scanned - len(plan.Selections)
 	result.MatchedByName = plan.MatchedByName
