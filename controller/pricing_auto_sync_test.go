@@ -266,3 +266,24 @@ func TestPricingAutoSyncDue(t *testing.T) {
 	cfg.Enabled = false
 	assert.False(t, pricingAutoSyncDue(100+48*3600, cfg))
 }
+
+func TestPricingAutoSyncPresetOnlyFillsGaps(t *testing.T) {
+	local := pricingAutoSyncTestLocal(map[string]any{
+		"model_ratio":      map[string]float64{"priced": 1},
+		"completion_ratio": map[string]float64{"priced": 4},
+	})
+	sources := []pricingAutoSyncSource{
+		{Name: "models.dev 价格预设", Preset: true, Data: effectivePricingSyncData(map[string]any{
+			"model_ratio":      map[string]float64{"priced": 9, "gap": 2},
+			"completion_ratio": map[string]float64{"priced": 9, "gap": 3},
+		})},
+	}
+	plan := buildPricingAutoSyncPlan(local, []string{"gap", "priced"}, sources, false, nil)
+
+	// The operator already priced "priced"; a built-in baseline must not
+	// overwrite a deliberate markup. Only the model without a price is filled.
+	require.Len(t, plan.Selections, 1)
+	assert.Equal(t, "gap", plan.Selections[0].ModelName)
+	assert.Equal(t, float64(2), plan.Selections[0].Overrides["ModelRatio"])
+	assert.Equal(t, float64(3), plan.Selections[0].Overrides["CompletionRatio"])
+}

@@ -98,8 +98,12 @@ type pricingAutoSyncConfig struct {
 // pricingAutoSyncSource is one successfully fetched upstream ready for
 // matching. Data has already been normalized by effectivePricingSyncData.
 type pricingAutoSyncSource struct {
-	Name string
-	Data map[string]any
+	// Preset marks a built-in baseline source (models.dev / official ratios).
+	// A preset fills gaps but never overwrites a price the operator already
+	// set, so an intentional markup or discount survives every sync.
+	Preset bool
+	Name   string
+	Data   map[string]any
 }
 
 type pricingAutoSyncError struct {
@@ -228,7 +232,7 @@ func buildPricingAutoSyncUpstreams(cfg pricingAutoSyncConfig) ([]dto.UpstreamDTO
 	if len(cfg.ChannelIDs) > 0 {
 		channels, err = model.GetChannelsByIds(cfg.ChannelIDs)
 	} else {
-		channels, err = model.GetAllChannels(0, 0, false, true)
+		channels, err = model.GetAllChannels(0, 0, true, true)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("query channels: %w", err)
@@ -265,7 +269,15 @@ func buildPricingAutoSyncUpstreams(cfg pricingAutoSyncConfig) ([]dto.UpstreamDTO
 	return upstreams, nil
 }
 
+// pricingAutoSyncMatchedValues keeps the source's baseline flag next to the
+// values it offers, so a preset can be told apart while choosing a field.
+type pricingAutoSyncMatchedValues struct {
+	Values map[string]any
+	Preset bool
+}
+
 type pricingAutoSyncSourceIndex struct {
+	preset     bool
 	name       string
 	values     map[string]map[string]any
 	normalized map[string]string
@@ -297,7 +309,7 @@ func newPricingAutoSyncSourceIndex(source pricingAutoSyncSource) pricingAutoSync
 			scores[key] = len(fields)
 		}
 	}
-	return pricingAutoSyncSourceIndex{name: source.Name, values: values, normalized: normalized}
+	return pricingAutoSyncSourceIndex{preset: source.Preset, name: source.Name, values: values, normalized: normalized}
 }
 
 func (index pricingAutoSyncSourceIndex) match(localName, normalizedName string) (string, bool) {
@@ -363,7 +375,7 @@ func buildPricingAutoSyncPlan(localData map[string]any, localNames []string, sou
 	for _, localName := range localNames {
 		normalizedName := normalizePricingModelName(localName)
 		local := localValues[localName]
-		matchedValues := make([]map[string]any, 0, len(indexes))
+		matchedValues := make([]pricingAutoSyncMatchedValues, 0, len(indexes))
 		matchedExact := false
 		matchedNormalized := false
 		for _, index := range indexes {
@@ -371,7 +383,10 @@ func buildPricingAutoSyncPlan(localData map[string]any, localNames []string, sou
 			if upstreamName == "" {
 				continue
 			}
-			matchedValues = append(matchedValues, index.values[upstreamName])
+			matchedValues = append(matchedValues, pricingAutoSyncMatchedValues{
+				Values: index.values[upstreamName],
+				Preset: index.preset,
+			})
 			if exact {
 				matchedExact = true
 			} else {
@@ -392,8 +407,8 @@ func buildPricingAutoSyncPlan(localData map[string]any, localNames []string, sou
 		overrides := make(map[string]any)
 		expressionPriority := local[billing_setting.BillingModeField] == billing_setting.BillingModeTieredExpr
 		if !expressionPriority {
-			for _, values := range matchedValues {
-				if values[billing_setting.BillingModeField] == billing_setting.BillingModeTieredExpr {
+			for _, matched := range matchedValues {
+				if matched.Values[billing_setting.BillingModeField] == billing_setting.BillingModeTieredExpr {
 					expressionPriority = true
 					break
 				}
@@ -405,7 +420,12 @@ func buildPricingAutoSyncPlan(localData map[string]any, localNames []string, sou
 			// actually carry an expression participate, matching the manual
 			// sync preview's precedence.
 			for _, field := range []string{billing_setting.BillingModeField, billing_setting.BillingExprField} {
-				for _, values := range matchedValues {
+				_, hasCurrent := local[field]
+				for _, matched := range matchedValues {
+					if matched.Preset && hasCurrent {
+						continue
+					}
+					values := matched.Values
 					if values[billing_setting.BillingModeField] != billing_setting.BillingModeTieredExpr {
 						continue
 					}
@@ -429,8 +449,14 @@ func buildPricingAutoSyncPlan(localData map[string]any, localNames []string, sou
 				if !ok {
 					continue
 				}
-				for _, values := range matchedValues {
-					upstreamValue, exists := values[field]
+				_, hasLocalField := local[field]
+				for _, matched := range matchedValues {
+					// A preset only fills a gap; it never overwrites a price the
+					// operator already configured for this model.
+					if matched.Preset && hasLocalField {
+						continue
+					}
+					upstreamValue, exists := matched.Values[field]
 					if !exists {
 						continue
 					}
@@ -590,12 +616,21 @@ func runPricingAutoSync(ctx context.Context, cfg pricingAutoSyncConfig, dryRun b
 
 	fetched := fetchUpstreamPricingData(ctx, upstreams, defaultTimeoutSeconds)
 	sources := make([]pricingAutoSyncSource, 0, len(fetched))
+	presetSources := make(map[string]bool, 2)
+	if cfg.IncludePresets {
+		presetSources[modelsDevPresetName] = true
+		presetSources[officialRatioPresetName] = true
+	}
 	for _, item := range fetched {
 		if item.Err != "" {
 			result.Errors = append(result.Errors, pricingAutoSyncError{Source: item.Name, Error: item.Err})
 			continue
 		}
-		sources = append(sources, pricingAutoSyncSource{Name: item.Name, Data: effectivePricingSyncData(item.Data)})
+		sources = append(sources, pricingAutoSyncSource{
+			Name:   item.Name,
+			Data:   effectivePricingSyncData(item.Data),
+			Preset: presetSources[item.Name],
+		})
 	}
 
 	catalog, err := readPricingAutoSyncCatalog(cfg.AddModels)
