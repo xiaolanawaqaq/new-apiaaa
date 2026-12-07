@@ -337,12 +337,16 @@ func localPricingSyncValuesByName(localData map[string]any) map[string]map[strin
 
 func collectPricingAutoSyncLocalNames(localData map[string]any, enabled []string) []string {
 	set := make(map[string]struct{})
-	for name := range localPricingSyncValuesByName(localData) {
-		set[name] = struct{}{}
-	}
 	for _, name := range enabled {
 		name = strings.TrimSpace(name)
 		if name != "" {
+			set[name] = struct{}{}
+		}
+	}
+	// A site with no enabled models yet still gets its configured prices
+	// refreshed, so a fresh deployment is not silently skipped.
+	if len(set) == 0 {
+		for name := range localPricingSyncValuesByName(localData) {
 			set[name] = struct{}{}
 		}
 	}
@@ -639,6 +643,10 @@ func runPricingAutoSync(ctx context.Context, cfg pricingAutoSyncConfig, dryRun b
 	}
 
 	localData := effectivePricingSyncData(getLocalPricingSyncData())
+	// Sync only models this site actually offers. The local pricing options also
+	// carry thousands of imported catalog entries nobody routes to; rewriting
+	// them from a baseline source would be noise at best and a price change the
+	// operator never asked for at worst.
 	localNames := collectPricingAutoSyncLocalNames(localData, model.GetEnabledModels())
 	plan := buildPricingAutoSyncPlan(localData, localNames, sources, cfg.AddModels, catalog)
 	configs, err := snapshotPricingConfigs(localNames)
