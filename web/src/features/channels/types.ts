@@ -255,6 +255,54 @@ export interface ChannelHealthItem {
   dispatch: ChannelHealthStats
 }
 
+/** One key-verification attempt against a channel. */
+export interface ChannelVerifyRecord {
+  id: number
+  created_at: number
+  channel_id: number
+  channel_name: string
+  channel_type: number
+  model_name: string
+  /** ok | invalid_key | forbidden | quota | model_missing | upstream_error | timeout | unsupported | error */
+  result: string
+  status_code: number
+  message: string
+  duration_ms: number
+  trigger: string
+  disabled: boolean
+}
+
+export interface ChannelVerifyRecordsResponse {
+  success: boolean
+  message?: string
+  data?: { items: ChannelVerifyRecord[] }
+}
+
+export interface ChannelVerifySummaryResponse {
+  success: boolean
+  message?: string
+  data?: {
+    items: ChannelVerifyRecord[]
+    counts: Record<string, number>
+    total: number
+  }
+}
+
+export interface ChannelVerifySettings {
+  enabled: boolean
+  auto_disable: boolean
+  interval_hours: number
+  concurrency: number
+  running: boolean
+}
+
+export interface ChannelVerifySettingsInput {
+  enabled: boolean
+  auto_disable: boolean
+  interval_hours: string
+  concurrency: string
+}
+
 export interface ChannelHealthResponse {
   success: boolean
   message?: string

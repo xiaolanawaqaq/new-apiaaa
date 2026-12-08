@@ -64,6 +64,13 @@ var channelPermissionRoutes = []permissionRoute{
 	{method: http.MethodGet, path: "/models_enabled", permission: authz.ChannelRead, handler: controller.EnabledListModels},
 	{method: http.MethodGet, path: "/ops", permission: authz.ChannelRead, handler: controller.GetChannelOps},
 	{method: http.MethodGet, path: "/health", permission: authz.ChannelRead, handler: controller.GetChannelHealth},
+	// Key verification: real requests with each channel's own key.
+	{method: http.MethodGet, path: "/verify/records", permission: authz.ChannelRead, handler: controller.GetChannelVerifyRecords},
+	{method: http.MethodGet, path: "/verify/summary", permission: authz.ChannelRead, handler: controller.GetChannelVerifySummary},
+	{method: http.MethodGet, path: "/verify/settings", permission: authz.ChannelRead, handler: controller.GetChannelVerifySettings},
+	{method: http.MethodPut, path: "/verify/settings", permission: authz.ChannelOperate, handler: controller.UpdateChannelVerifySettings},
+	{method: http.MethodPost, path: "/verify", permission: authz.ChannelOperate, handler: controller.StartChannelVerifyRun},
+	{method: http.MethodPost, path: "/verify/:id", permission: authz.ChannelOperate, handler: controller.VerifyChannel},
 	{method: http.MethodGet, path: "/:id", permission: authz.ChannelRead, handler: controller.GetChannel},
 	{method: http.MethodGet, path: "/test", permission: authz.ChannelOperate, handler: controller.TestAllChannels},
 	{method: http.MethodGet, path: "/test/:id", permission: authz.ChannelOperate, handler: controller.TestChannel},

@@ -22,8 +22,38 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(modelUpdateHandler{})
 	service.RegisterSystemTaskHandler(midjourneyPollHandler{})
 	service.RegisterSystemTaskHandler(asyncTaskPollHandler{})
+	service.RegisterSystemTaskHandler(channelKeyVerifyHandler{})
 	service.RegisterSystemTaskHandler(channelHealthProbeHandler{})
 	service.RegisterSystemTaskHandler(systemTaskCleanupHandler{})
+}
+
+// channelKeyVerifyHandler runs the scheduled key verification: it tests every
+// channel with its own key and records the result. Only a rejected credential
+// disables a channel, and only when the operator enabled that.
+type channelKeyVerifyHandler struct{}
+
+func (channelKeyVerifyHandler) Type() string { return model.SystemTaskTypeChannelVerify }
+
+func (channelKeyVerifyHandler) Enabled() bool { return service.ChannelVerifyEnabled() }
+
+func (channelKeyVerifyHandler) Interval() time.Duration {
+	return time.Duration(service.ChannelVerifyIntervalHours()) * time.Hour
+}
+
+func (channelKeyVerifyHandler) NewPayload() any { return nil }
+
+func (channelKeyVerifyHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	channels, err := verifiableChannels(true)
+	if err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, err)
+		return
+	}
+	summary, err := runChannelVerify(ctx, channels, "schedule", service.ChannelVerifyAutoDisable(), nil)
+	status := model.SystemTaskStatusSucceeded
+	if err != nil {
+		status = model.SystemTaskStatusFailed
+	}
+	finishSystemTaskHandler(task, runnerID, status, summary, err)
 }
 
 // systemTaskCleanupHandler deletes, once a day, the finished system tasks

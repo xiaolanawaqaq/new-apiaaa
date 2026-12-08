@@ -381,6 +381,7 @@ func migrateDB() error {
 		&AuthzRole{},
 		&UserAccessToken{},
 		&GeneratedImage{},
+		&ChannelVerifyRecord{},
 	)
 	if err != nil {
 		return err

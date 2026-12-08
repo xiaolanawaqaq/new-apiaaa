@@ -29,6 +29,7 @@ import {
   ListChecks,
   RefreshCw,
   ArrowUpFromLine,
+  ShieldCheck,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -69,6 +70,7 @@ import {
 import type { ChannelSortBy } from '../types'
 import { ChannelSortControl } from './channel-priority-controls'
 import { useChannels } from './channels-provider'
+import { ChannelVerifyDialog } from './dialogs/channel-verify-dialog'
 
 const route = getRouteApi('/_authenticated/channels/')
 
@@ -90,6 +92,7 @@ export function ChannelsPrimaryButtons() {
   const queryClient = useQueryClient()
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [showConsistencyDialog, setShowConsistencyDialog] = useState(false)
+  const [showVerifyDialog, setShowVerifyDialog] = useState(false)
   const [isRepairingConsistency, setIsRepairingConsistency] = useState(false)
   const currentUser = useAuthStore((s) => s.auth.user)
   const canEditSensitive = hasPermission(
@@ -261,6 +264,18 @@ export function ChannelsPrimaryButtons() {
             <DropdownMenuItem
               onSelect={(e) => {
                 e.preventDefault()
+                setShowVerifyDialog(true)
+              }}
+            >
+              {t('Channel key verification')}
+              <DropdownMenuShortcut>
+                <ShieldCheck className='h-4 w-4' />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              onSelect={(e) => {
+                e.preventDefault()
                 setShowConsistencyDialog(true)
               }}
             >
@@ -289,6 +304,11 @@ export function ChannelsPrimaryButtons() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <ChannelVerifyDialog
+        open={showVerifyDialog}
+        onOpenChange={setShowVerifyDialog}
+      />
 
       <ConfirmDialog
         open={showDeleteDialog}

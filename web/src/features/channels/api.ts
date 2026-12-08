@@ -40,6 +40,11 @@ import type {
   ChannelBalanceResponse,
   ChannelHealthResponse,
   ChannelOpsResponse,
+  ChannelVerifyRecord,
+  ChannelVerifyRecordsResponse,
+  ChannelVerifySettings,
+  ChannelVerifySettingsInput,
+  ChannelVerifySummaryResponse,
   ChannelTestResponse,
   CopyChannelParams,
   CopyChannelResponse,
@@ -238,6 +243,48 @@ export async function getChannelOps(
 export async function getChannelHealth(): Promise<ChannelHealthResponse> {
   const response = await api.get('/api/channel/health')
   return requireServerSuccess(response.data)
+}
+
+export async function getChannelVerifySummary(): Promise<ChannelVerifySummaryResponse> {
+  const response = await api.get('/api/channel/verify/summary')
+  return requireServerSuccess(response.data)
+}
+
+export async function getChannelVerifyRecords(
+  params: {
+    channel_id?: number
+    result?: string
+    hours?: number
+    limit?: number
+  } = {}
+): Promise<ChannelVerifyRecordsResponse> {
+  const response = await api.get('/api/channel/verify/records', { params })
+  return requireServerSuccess(response.data)
+}
+
+export async function getChannelVerifySettings(): Promise<ChannelVerifySettings> {
+  const response = await api.get('/api/channel/verify/settings')
+  return requireServerSuccess(response.data)
+}
+
+export async function updateChannelVerifySettings(
+  settings: Partial<ChannelVerifySettingsInput>
+): Promise<ChannelVerifySettings> {
+  const response = await api.put('/api/channel/verify/settings', settings)
+  return requireServerSuccess(response.data)
+}
+
+export async function startChannelVerifyRun(): Promise<{
+  started: boolean
+  total: number
+}> {
+  const response = await api.post('/api/channel/verify')
+  return requireServerSuccess(response.data).data
+}
+
+export async function verifyChannel(id: number): Promise<ChannelVerifyRecord> {
+  const response = await api.post(`/api/channel/verify/${id}`)
+  return requireServerSuccess(response.data).data
 }
 
 export async function getChannelDefaultBaseURLs(): Promise<

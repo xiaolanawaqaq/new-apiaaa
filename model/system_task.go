@@ -26,7 +26,9 @@ const (
 	SystemTaskTypeAsyncTaskPoll  = "async_task_poll"
 	SystemTaskTypeChannelProbe   = "channel_health_probe"
 	SystemTaskTypeChannelBalance = "channel_balance"
-	SystemTaskTypeCleanup        = "system_task_cleanup"
+	// SystemTaskTypeChannelVerify runs the scheduled key verification.
+	SystemTaskTypeChannelVerify = "channel_key_verify"
+	SystemTaskTypeCleanup       = "system_task_cleanup"
 
 	systemTaskCleanupBatchSize = 500
 )
