@@ -7969,6 +7969,7 @@
     "Sign-in checks run on this server: a picture code, a slider puzzle or a proof of work. No Cloudflare or third-party CAPTCHA is involved.": "登入驗證在本伺服器完成：圖形碼、滑塊拼圖或算力證明，不用 Cloudflare，也不依賴任何第三方驗證碼服務。",
     "Slider puzzle": "滑塊拼圖",
     "Turn on human verification": "開啟人機驗證",
-    "Where to ask for it": "在哪些地方驗證"
+    "Where to ask for it": "在哪些地方驗證",
+    "Performance and security supported by xiaolan · powered by xiaoaln": "效能與安全由 xiaolan 提供支援 · powered by xiaoaln"
   }
 }

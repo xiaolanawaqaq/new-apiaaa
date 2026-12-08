@@ -7969,6 +7969,7 @@
     "Sign-in checks run on this server: a picture code, a slider puzzle or a proof of work. No Cloudflare or third-party CAPTCHA is involved.": "確認はこのサーバー内で行います。画像コード、スライダーパズル、または演算証明で、Cloudflare や外部 CAPTCHA は使いません。",
     "Slider puzzle": "スライダーパズル",
     "Turn on human verification": "人間確認を有効にする",
-    "Where to ask for it": "確認する場所"
+    "Where to ask for it": "確認する場所",
+    "Performance and security supported by xiaolan · powered by xiaoaln": "性能とセキュリティは xiaolan が提供 · powered by xiaoaln"
   }
 }

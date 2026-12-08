@@ -7993,6 +7993,7 @@
     "Sign-in checks run on this server: a picture code, a slider puzzle or a proof of work. No Cloudflare or third-party CAPTCHA is involved.": "登录验证在本服务器完成：图形码、滑块拼图或算力证明，不用 Cloudflare，也不依赖任何第三方验证码服务。",
     "Slider puzzle": "滑块拼图",
     "Turn on human verification": "开启人机验证",
-    "Where to ask for it": "在哪些地方验证"
+    "Where to ask for it": "在哪些地方验证",
+    "Performance and security supported by xiaolan · powered by xiaoaln": "性能和安全由 xiaolan 提供支持 · powered by xiaoaln"
   }
 }

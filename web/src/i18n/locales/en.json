@@ -7993,6 +7993,7 @@
     "Sign-in checks run on this server: a picture code, a slider puzzle or a proof of work. No Cloudflare or third-party CAPTCHA is involved.": "Sign-in checks run on this server: a picture code, a slider puzzle or a proof of work. No Cloudflare or third-party CAPTCHA is involved.",
     "Slider puzzle": "Slider puzzle",
     "Turn on human verification": "Turn on human verification",
-    "Where to ask for it": "Where to ask for it"
+    "Where to ask for it": "Where to ask for it",
+    "Performance and security supported by xiaolan · powered by xiaoaln": "Performance and security supported by xiaolan · powered by xiaoaln"
   }
 }

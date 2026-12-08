@@ -7969,6 +7969,7 @@
     "Sign-in checks run on this server: a picture code, a slider puzzle or a proof of work. No Cloudflare or third-party CAPTCHA is involved.": "Les vérifications se font sur ce serveur : code visuel, puzzle à glisser ou preuve de travail. Sans Cloudflare ni CAPTCHA externe.",
     "Slider puzzle": "Puzzle à glisser",
     "Turn on human verification": "Activer la vérification humaine",
-    "Where to ask for it": "Où demander la vérification"
+    "Where to ask for it": "Où demander la vérification",
+    "Performance and security supported by xiaolan · powered by xiaoaln": "Performance et sécurité assurées par xiaolan · powered by xiaoaln"
   }
 }

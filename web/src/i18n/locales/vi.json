@@ -7969,6 +7969,7 @@
     "Sign-in checks run on this server: a picture code, a slider puzzle or a proof of work. No Cloudflare or third-party CAPTCHA is involved.": "Kiểm tra chạy trên máy chủ này: mã hình, câu đố kéo hoặc bằng chứng tính toán. Không dùng Cloudflare hay CAPTCHA bên thứ ba.",
     "Slider puzzle": "Câu đố kéo",
     "Turn on human verification": "Bật xác minh người dùng",
-    "Where to ask for it": "Nơi yêu cầu xác minh"
+    "Where to ask for it": "Nơi yêu cầu xác minh",
+    "Performance and security supported by xiaolan · powered by xiaoaln": "Hiệu năng và bảo mật do xiaolan cung cấp · powered by xiaoaln"
   }
 }
