@@ -40,6 +40,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { login, wechatLoginByCode } from '@/features/auth/api'
+import { HumanVerification } from '@/features/auth/components/human-verification'
 import { LegalConsent } from '@/features/auth/components/legal-consent'
 import { OAuthProviders } from '@/features/auth/components/oauth-providers'
 import { loginFormSchema } from '@/features/auth/constants'
@@ -80,6 +81,11 @@ export function UserAuthForm({
   const [isWeChatDialogOpen, setIsWeChatDialogOpen] = useState(false)
   const [isWeChatSubmitting, setIsWeChatSubmitting] = useState(false)
   const [turnstileWidgetKey, setTurnstileWidgetKey] = useState(0)
+  const [verificationAnswer, setVerificationAnswer] = useState<{
+    id: string
+    answer: string
+  } | null>(null)
+  const [verificationKey, setVerificationKey] = useState(0)
   const legalConsentErrorMessage = t('Please agree to the legal terms first')
   const loginFailedMessage = t('Login failed')
 
@@ -167,6 +173,7 @@ export function UserAuthForm({
 
     if (!validateTurnstile()) return
 
+    const submittedVerification = verificationAnswer
     const submittedTurnstileToken = turnstileToken
     if (isTurnstileEnabled) {
       setTurnstileToken('')
@@ -180,6 +187,7 @@ export function UserAuthForm({
         password: data.password,
         turnstile: submittedTurnstileToken,
         passwordEncryptionEnabled: passwordLoginEncryptionEnabled,
+        verification: submittedVerification ?? undefined,
       })
 
       if (res.success) {
@@ -193,6 +201,12 @@ export function UserAuthForm({
     } catch (error: unknown) {
       handleServerError(AuthOperationError.from(error, loginFailedMessage))
     } finally {
+      // A challenge answers once, so the form asks for a new one after a failed
+      // attempt and the stale answer cannot be resubmitted.
+      if (submittedVerification) {
+        setVerificationAnswer(null)
+        setVerificationKey((current) => current + 1)
+      }
       setIsLoading(false)
     }
   }
@@ -404,6 +418,15 @@ export function UserAuthForm({
               {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
               {t('Sign in')}
             </Button>
+
+            {/* Self-hosted human check; hidden unless the server asks for one */}
+            <div className='mt-2'>
+              <HumanVerification
+                key={verificationKey}
+                scene='login'
+                onChange={setVerificationAnswer}
+              />
+            </div>
 
             {/* Turnstile */}
             {isTurnstileEnabled && (

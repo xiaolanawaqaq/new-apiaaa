@@ -29,6 +29,8 @@ export interface LoginPayload {
   password: string
   turnstile?: string
   passwordEncryptionEnabled?: boolean
+  /** Solved self-hosted check, when the login scene requires one. */
+  verification?: { id: string; answer: string }
 }
 
 export interface TwoFAPayload {

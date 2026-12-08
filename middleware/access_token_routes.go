@@ -240,6 +240,10 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 
 	// router/api-router.go: /api/audit, /api/log, /api/data
 	"GET /api/audit/self": accessTokenScopeRule("usage:read"),
+	// Self-hosted human check: the challenge is public, the settings are root-only.
+	"GET /api/verification/challenge": accessTokenAnyRule,
+	"GET /api/verification/settings":  accessTokenAnyRule,
+	"PUT /api/verification/settings":  accessTokenAnyRule,
 	// Generated image records are part of the log review surfaces.
 	"GET /api/generated-images/":                accessTokenScopeRule("log:read"),
 	"GET /api/generated-images/stats":           accessTokenScopeRule("log:read"),

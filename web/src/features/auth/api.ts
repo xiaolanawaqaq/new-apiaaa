@@ -72,7 +72,15 @@ export async function login(payload: LoginPayload): Promise<LoginResponse> {
         username: payload.username,
         ...passwordFields,
       },
-      { skipAuthRefresh: true }
+      {
+        skipAuthRefresh: true,
+        headers: payload.verification
+          ? {
+              'X-Verification-Id': payload.verification.id,
+              'X-Verification-Answer': payload.verification.answer,
+            }
+          : undefined,
+      }
     )
     if (payload.passwordEncryptionEnabled && !res.data?.success) {
       clearPasswordEncryptionCache()

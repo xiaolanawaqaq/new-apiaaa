@@ -19,9 +19,10 @@ For commercial licensing, please contact support@quantumnous.com
 import { RateLimitSection } from '../request-limits/rate-limit-section'
 import { SSRFSection } from '../request-limits/ssrf-section'
 import { TokenLimitSection } from '../request-limits/token-limit-section'
-import { PromptSecuritySection } from './prompt-security-section'
 import type { SecuritySettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
+import { HumanVerificationSection } from './human-verification-section'
+import { PromptSecuritySection } from './prompt-security-section'
 
 const SECURITY_SECTIONS = [
   {
@@ -77,6 +78,11 @@ const SECURITY_SECTIONS = [
         }}
       />
     ),
+  },
+  {
+    id: 'human-verification',
+    titleKey: 'Human verification',
+    build: () => <HumanVerificationSection />,
   },
   {
     id: 'prompt-security',

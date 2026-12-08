@@ -6,6 +6,7 @@ import (
 	"github.com/QuantumNous/new-api/controller"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/service/authz"
+	"github.com/QuantumNous/new-api/service/verification"
 
 	// Import oauth package to register providers via init()
 	_ "github.com/QuantumNous/new-api/oauth"
@@ -23,6 +24,8 @@ func SetApiRouter(router *gin.Engine) {
 	apiRouter.Use(middleware.GlobalAPIRateLimit())
 	anonymousRequestBodyLimit := middleware.AnonymousRequestBodyLimit()
 	{
+		// Self-hosted human check: the sign-in page asks for a challenge first.
+		apiRouter.GET("/verification/challenge", middleware.CriticalRateLimit(), controller.GetVerificationChallenge)
 		apiRouter.GET("/setup", controller.GetSetup)
 		apiRouter.POST("/setup", anonymousRequestBodyLimit, controller.PostSetup)
 		apiRouter.GET("/status", controller.GetStatus)
@@ -76,9 +79,9 @@ func SetApiRouter(router *gin.Engine) {
 		{
 			userRoute.POST("/auth/refresh", middleware.SessionCookieOriginGuard(), middleware.CriticalRateLimit(), middleware.DisableCache(), controller.RefreshAuth)
 			userRoute.POST("/auth/logout", middleware.SessionCookieOriginGuard(), middleware.CriticalRateLimit(), middleware.DisableCache(), controller.AuthLogout)
-			userRoute.POST("/register", middleware.CriticalRateLimit(), anonymousRequestBodyLimit, middleware.TurnstileCheck(), controller.Register)
+			userRoute.POST("/register", middleware.CriticalRateLimit(), anonymousRequestBodyLimit, middleware.TurnstileCheck(), middleware.HumanVerification(verification.SceneRegister), controller.Register)
 			userRoute.GET("/login/encryption-key", middleware.DisableCache(), controller.GetPasswordEncryptionKey)
-			userRoute.POST("/login", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, middleware.TurnstileCheck(), controller.Login)
+			userRoute.POST("/login", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, middleware.TurnstileCheck(), middleware.HumanVerification(verification.SceneLogin), controller.Login)
 			userRoute.POST("/login/2fa", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, controller.Verify2FALogin)
 			userRoute.POST("/login/verify", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, controller.VerifyLogin)
 			userRoute.POST("/login/passkey/begin", middleware.CriticalRateLimit(), middleware.DisableCache(), anonymousRequestBodyLimit, controller.LoginPasskeyBegin)
@@ -334,6 +337,8 @@ func SetApiRouter(router *gin.Engine) {
 		middleware.DeclareAccessTokenPermissionRoute(http.MethodDelete, "/api/prompt-security/content/expired", authz.ChannelSensitiveWrite)
 		middleware.DeclareAccessTokenPermissionRoute(http.MethodGet, "/api/prompt-security/content/export", authz.ChannelRead)
 		middleware.DeclareAccessTokenPermissionRoute(http.MethodGet, "/api/prompt-security/training-samples", authz.ChannelRead)
+		apiRouter.GET("/verification/settings", middleware.RootAuth(), controller.GetVerificationSettings)
+		apiRouter.PUT("/verification/settings", middleware.RootAuth(), controller.UpdateVerificationSettings)
 		apiRouter.GET("/prompt-security/options", middleware.AdminAuth(), controller.GetPromptSecurityOptions)
 		apiRouter.PUT("/prompt-security/options", middleware.RootAuth(), controller.UpdatePromptSecurityOption)
 		apiRouter.GET("/prompt-security/content", middleware.AdminAuth(), controller.GetPromptContentLogs)
