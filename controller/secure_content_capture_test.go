@@ -127,6 +127,73 @@ func TestFinishSecureContentCaptureRecordsBothDirections(t *testing.T) {
 	assert.Equal(t, 1, responses)
 }
 
+// TestDiscardFailedAttemptKeepsOnlyTheLastAttemptCapture covers a retried
+// request: the failed attempt's response bytes are dropped, so the record keeps
+// only the last attempt's answer and no extra row is written for the failure.
+func TestDiscardFailedAttemptKeepsOnlyTheLastAttemptCapture(t *testing.T) {
+	setupSecureCaptureTest(t)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest("POST", "/v1/chat/completions", nil)
+	capture := beginSecureContentCapture(c, types.RelayFormatOpenAI)
+	require.NotNil(t, capture)
+	capture.requestText = "retry prompt"
+
+	// 第一次尝试流出了一段错误内容后才失败，重试前要把它丢掉。
+	_, err := c.Writer.Write([]byte("data: {\"choices\":[{\"delta\":{\"content\":\"upstream broke\"}}]}\n\n"))
+	require.NoError(t, err)
+	capture.discardFailedAttempt()
+	_, err = c.Writer.Write([]byte("data: {\"choices\":[{\"delta\":{\"content\":\"final answer\"}}]}\n\ndata: [DONE]\n\n"))
+	require.NoError(t, err)
+
+	finishSecureContentCapture(c, capture, &relaycommon.RelayInfo{
+		TokenId: 5, OriginModelName: "gpt-test",
+		ChannelMeta: &relaycommon.ChannelMeta{ChannelId: 9},
+	})
+
+	entries, total, err := model.GetPromptContentLogs(model.PromptContentLogFilter{}, 0, 20)
+	require.NoError(t, err)
+	// 只有请求与响应两条，失败尝试不单独留记录。
+	require.Equal(t, int64(2), total)
+	responses := 0
+	for _, entry := range entries {
+		if entry.Direction == model.PromptContentDirectionResponse {
+			responses++
+			assert.Equal(t, "final answer", string(entry.Content))
+			assert.NotContains(t, entry.Content, "upstream broke")
+		}
+	}
+	assert.Equal(t, 1, responses)
+
+	// 客户端仍然收到了全部字节，包括失败尝试已经流出的部分。
+	assert.Contains(t, recorder.Body.String(), "upstream broke")
+	assert.Contains(t, recorder.Body.String(), "final answer")
+}
+
+// TestSecureContentWriterDiscardFreesBuffer proves a full buffer is released
+// for the next attempt: without it, the retried response would not be captured
+// at all.
+func TestSecureContentWriterDiscardFreesBuffer(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	writer := &secureContentWriter{ResponseWriter: c.Writer, maxSize: 10}
+	_, err := writer.Write([]byte("0123456789ABCDEF"))
+	require.NoError(t, err)
+	assert.Equal(t, "0123456789", string(writer.body))
+
+	writer.discard()
+	_, err = writer.Write([]byte("last"))
+	require.NoError(t, err)
+	assert.Equal(t, "last", string(writer.body))
+	assert.Equal(t, "0123456789ABCDEFlast", recorder.Body.String())
+}
+
+// TestDiscardFailedAttemptIsNilSafe covers requests without content capture.
+func TestDiscardFailedAttemptIsNilSafe(t *testing.T) {
+	var capture *secureContentCapture
+	capture.discardFailedAttempt()
+}
+
 func TestFinishSecureContentCaptureSkipsEmptyResponse(t *testing.T) {
 	setupSecureCaptureTest(t)
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())

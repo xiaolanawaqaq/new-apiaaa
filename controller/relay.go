@@ -284,6 +284,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		if decision.Action != "retry" {
 			break
 		}
+		// 内容采集只留最后一次尝试：失败尝试已写出的响应字节先丢掉，
+		// 否则会混进最终记录，或者占满缓存把重试后的内容挤掉。
+		secureCapture.discardFailedAttempt()
 	}
 
 	useChannel := c.GetStringSlice("use_channel")
