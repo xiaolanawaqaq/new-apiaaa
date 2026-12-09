@@ -28,7 +28,8 @@ func TestNormalizePricingModelName(t *testing.T) {
 		{"bigmodel/GLM-5.3", "glm-5-3"},
 		{"Deepseek-v4.1-flash", "deepseek-v4-1-flash"},
 		{"anthropic/claude-opus-4-5", "claude-opus-4-5"},
-		{"z-ai/glm-5.3-free", "glm-5-3"},
+		// A free tier keeps its suffix, the same rule as the deepseek case below.
+		{"z-ai/glm-5.3-free", "glm-5-3-free"},
 		{"cn:gpt-4o", "gpt-4o"},
 		{"us:openai/gpt-4o", "gpt-4o"},
 		{"openai/gpt-4o-latest", "gpt-4o"},
