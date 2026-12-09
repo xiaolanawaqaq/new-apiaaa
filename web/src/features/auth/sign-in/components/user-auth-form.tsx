@@ -409,6 +409,14 @@ export function UserAuthForm({
               )}
             />
 
+            {/* Self-hosted human check: above the button so the user solves it
+                before submitting. Hidden unless the server asks for one. */}
+            <HumanVerification
+              key={verificationKey}
+              scene='login'
+              onChange={setVerificationAnswer}
+            />
+
             {/* Submit Button */}
             <Button
               type='submit'
@@ -418,15 +426,6 @@ export function UserAuthForm({
               {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
               {t('Sign in')}
             </Button>
-
-            {/* Self-hosted human check; hidden unless the server asks for one */}
-            <div className='mt-2'>
-              <HumanVerification
-                key={verificationKey}
-                scene='login'
-                onChange={setVerificationAnswer}
-              />
-            </div>
 
             {/* Turnstile */}
             {isTurnstileEnabled && (
