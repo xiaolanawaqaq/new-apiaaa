@@ -19,7 +19,7 @@ const (
 	sliderPiece = 44
 	// sliderTolerance is how many pixels off the answer may be, in each
 	// direction, so a real drag on a phone still passes.
-	sliderTolerance = 6
+	sliderTolerance = 8
 )
 
 // issueSlider creates a picture with a notch cut out at a random x, and records

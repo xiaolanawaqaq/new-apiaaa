@@ -133,10 +133,12 @@ export function VerificationSlider(props: {
           aria-hidden='true'
           className='border-primary pointer-events-none absolute rounded-sm border-2 shadow-[0_0_0_9999px_rgba(0,0,0,0.18)]'
           style={{
-            width: PIECE,
-            height: PIECE,
-            left: offset,
-            top: props.height / 2 - PIECE / 2,
+            // Percentages keep the marker aligned when the picture is scaled
+            // down on a narrow screen.
+            width: `${(PIECE / props.width) * 100}%`,
+            height: `${(PIECE / props.height) * 100}%`,
+            left: `${(offset / props.width) * 100}%`,
+            top: `${((props.height / 2 - PIECE / 2) / props.height) * 100}%`,
           }}
         />
       </div>
