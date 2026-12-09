@@ -111,8 +111,13 @@ export function HumanVerification(props: {
         controller.signal
       )
       setPowNonce(nonce)
-    } catch {
-      setError(t('Verification took too long, please try again'))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : ''
+      setError(
+        message === 'aborted'
+          ? ''
+          : t('Verification took too long, please try again')
+      )
     } finally {
       setSolving(false)
     }
