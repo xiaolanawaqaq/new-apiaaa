@@ -217,9 +217,10 @@ export function HumanVerification(props: {
         {t('This check runs on this server and needs no third party.')}
       </p>
       <p className='text-muted-foreground/70 text-[11px]'>
-        {t(
-          'Performance and security supported by xiaolan · powered by xiaoaln'
-        )}
+        {t('性能和安全由Xiaolan提供')}
+      </p>
+      <p className='text-muted-foreground/70 text-[11px]'>
+        {t('此页面由xiaolan提供安全支持 Powered By Xiaolan')}
       </p>
     </div>
   )
