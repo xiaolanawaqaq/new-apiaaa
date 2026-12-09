@@ -15,8 +15,12 @@ import (
 
 // imageCaptchaWidth and height size the rendered code.
 const (
-	imageCaptchaWidth  = 160
-	imageCaptchaHeight = 60
+	imageCaptchaWidth  = 200
+	imageCaptchaHeight = 72
+	// imageCaptchaScale enlarges each glyph pixel into a square block. The
+	// bitmap face is 7x13, which is unreadable once noise is drawn over it, so
+	// every drawn pixel becomes a 4x4 block.
+	imageCaptchaScale = 4
 	// imageCaptchaLength is how many characters the user must type.
 	imageCaptchaLength = 4
 )
@@ -73,8 +77,8 @@ func renderCode(code string) (string, error) {
 	background := color.RGBA{R: 245, G: 245, B: 248, A: 255}
 	draw.Draw(canvas, canvas.Bounds(), &image.Uniform{C: background}, image.Point{}, draw.Src)
 
-	// Background speckle.
-	for range 220 {
+	// Background speckle: light enough that the enlarged glyphs stay on top.
+	for range 90 {
 		x, err := randomInt(imageCaptchaWidth)
 		if err != nil {
 			return "", err
@@ -86,8 +90,8 @@ func renderCode(code string) (string, error) {
 		canvas.Set(x, y, randColor(120, 200))
 	}
 
-	// Confusing lines.
-	for range 4 {
+	// A few thin lines cross the glyphs without hiding them.
+	for range 2 {
 		x1, _ := randomInt(imageCaptchaWidth)
 		y1, _ := randomInt(imageCaptchaHeight)
 		x2, _ := randomInt(imageCaptchaWidth)
@@ -96,22 +100,48 @@ func renderCode(code string) (string, error) {
 	}
 
 	face := basicfont.Face7x13
+	// basicfont exposes the metrics as fields, not methods.
+	glyphWidth := face.Width
+	faceHeight := face.Height
+	faceAscent := face.Ascent
 	slot := imageCaptchaWidth / (len(code) + 1)
 	for index := range len(code) {
-		x := slot/2 + index*slot
-		offset, err := randomInt(10)
+		// Draw the glyph into a scratch layer first, then blit it enlarged so
+		// the strokes are thick enough to read on a phone.
+		layer := image.NewRGBA(image.Rect(0, 0, glyphWidth, faceHeight))
+		draw.Draw(layer, layer.Bounds(), &image.Uniform{C: color.Transparent}, image.Point{}, draw.Src)
+		ink := randColor(10, 70)
+		drawer := &font.Drawer{
+			Dst:  layer,
+			Src:  &image.Uniform{C: ink},
+			Face: face,
+			Dot:  fixed.P(0, faceAscent),
+		}
+		drawer.DrawString(string(code[index]))
+
+		offset, err := randomInt(8)
 		if err != nil {
 			return "", err
 		}
-		y := imageCaptchaHeight/2 + 8 + offset - 5
-		ink := randColor(20, 90)
-		drawer := &font.Drawer{
-			Dst:  canvas,
-			Src:  &image.Uniform{C: ink},
-			Face: face,
-			Dot:  fixed.P(x, y),
+		originX := slot/2 + index*slot
+		originY := imageCaptchaHeight/2 - (faceHeight*imageCaptchaScale)/2 + offset - 4
+		for py := range faceHeight {
+			for px := range glyphWidth {
+				if _, _, _, alpha := layer.At(px, py).RGBA(); alpha == 0 {
+					continue
+				}
+				ink := layer.At(px, py)
+				for dy := range imageCaptchaScale {
+					for dx := range imageCaptchaScale {
+						targetX := originX + px*imageCaptchaScale + dx
+						targetY := originY + py*imageCaptchaScale + dy
+						if image.Pt(targetX, targetY).In(canvas.Bounds()) {
+							canvas.Set(targetX, targetY, ink)
+						}
+					}
+				}
+			}
 		}
-		drawer.DrawString(string(code[index]))
 	}
 
 	var buffer bytes.Buffer
