@@ -30,6 +30,7 @@ import {
   type VerificationAnswer,
   type VerificationChallenge,
 } from '../lib/human-verification'
+import { VerificationSlider } from './verification-slider'
 
 /**
  * HumanVerification renders the self-hosted check for one scene. It fetches a
@@ -172,29 +173,12 @@ export function HumanVerification(props: {
       )}
 
       {challenge?.mode === 'slider' && (
-        <div className='space-y-2'>
-          {challenge.image && (
-            <img
-              src={challenge.image}
-              alt={t('Slide to the gap')}
-              width={challenge.width}
-              height={challenge.height}
-              className='max-w-full rounded border'
-            />
-          )}
-          <input
-            type='range'
-            min={0}
-            max={challenge.width ?? 300}
-            value={sliderX}
-            aria-label={t('Slide to the gap')}
-            onChange={(event) => setSliderX(Number(event.target.value))}
-            className='w-full'
-          />
-          <div className='text-muted-foreground text-xs'>
-            {t('Drag until the gap lines up, then sign in')}
-          </div>
-        </div>
+        <VerificationSlider
+          image={challenge.image ?? ''}
+          width={challenge.width ?? 300}
+          height={challenge.height ?? 150}
+          onChange={(value) => setSliderX(value ?? 0)}
+        />
       )}
 
       {challenge?.mode === 'pow' && (
