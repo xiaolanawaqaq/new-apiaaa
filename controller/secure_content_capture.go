@@ -37,6 +37,13 @@ func (w *secureContentWriter) WriteString(s string) (int, error) {
 	return w.Write([]byte(s))
 }
 
+// discard 丢掉已缓存的响应字节，缓存上限不变。调用方用它把失败尝试的输出
+// 从这条记录里摘掉：重试链路上只有最后一次尝试的内容值得保留，而且失败
+// 尝试占满缓存后，最后成功那次的内容就没有位置了。
+func (w *secureContentWriter) discard() {
+	w.body = w.body[:0]
+}
+
 // Unwrap lets http.ResponseController reach the underlying writer so the
 // streaming write deadline still applies through this wrapper.
 func (w *secureContentWriter) Unwrap() http.ResponseWriter {
@@ -158,6 +165,16 @@ func readRawRequestBody(c *gin.Context) []byte {
 		body = body[:model.MaxRawContentLogBytes]
 	}
 	return body
+}
+
+// discardFailedAttempt 在重试前调用，丢弃失败尝试已经写出的响应字节。内容
+// 采集只记录最后一次尝试的响应，失败的尝试不单独留记录，也不把它的输出混进
+// 最终那条记录。capture 为 nil 时是 no-op。
+func (capture *secureContentCapture) discardFailedAttempt() {
+	if capture == nil || capture.writer == nil {
+		return
+	}
+	capture.writer.discard()
 }
 
 // finishSecureContentCapture 在响应完全写出后记录请求与响应内容，并把响应里
