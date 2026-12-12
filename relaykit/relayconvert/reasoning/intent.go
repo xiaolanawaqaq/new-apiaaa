@@ -20,6 +20,10 @@ const (
 	EffortHigh    Effort = "high"
 	EffortXHigh   Effort = "xhigh"
 	EffortMax     Effort = "max"
+	// EffortPersistent 持续模式：模型答完不结束，自行安排后续任务、跨会话
+	// 继续执行，直到被休眠。它不是比 max 更强的档位，而是另一种工作方式，
+	// Responses API 在 reasoning.effort 里直接收这个值。
+	EffortPersistent Effort = "persistent"
 )
 
 type Mode string
@@ -127,7 +131,7 @@ func ParseEffort(value string) (Effort, error) {
 		return "", nil
 	}
 	switch effort {
-	case EffortNone, EffortMinimal, EffortLow, EffortMedium, EffortHigh, EffortXHigh, EffortMax:
+	case EffortNone, EffortMinimal, EffortLow, EffortMedium, EffortHigh, EffortXHigh, EffortMax, EffortPersistent:
 		return effort, nil
 	default:
 		return "", fmt.Errorf("%w: %q", ErrUnsupportedEffort, value)
