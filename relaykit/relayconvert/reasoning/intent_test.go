@@ -273,3 +273,15 @@ func TestOpenAIPivotExplicitEffortOverridesPivotWithDiagnostic(t *testing.T) {
 	assert.Equal(t, EffortXHigh, got.Effort)
 	assert.Equal(t, []string{"explicit_fields_conflict"}, diagnosticCodes(diagnostics))
 }
+
+// Persistent is a valid effort value: clients of a persistent-mode upstream
+// must not get a 4xx just for using it.
+func TestParseEffortAcceptsPersistent(t *testing.T) {
+	effort, err := ParseEffort("persistent")
+	require.NoError(t, err)
+	assert.Equal(t, EffortPersistent, effort)
+
+	effort, err = ParseEffort("  PERSISTENT  ")
+	require.NoError(t, err)
+	assert.Equal(t, EffortPersistent, effort)
+}
