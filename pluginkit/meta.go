@@ -97,6 +97,7 @@ type Meta struct {
 	FetchMode            string                      `json:"fetchMode"`
 	AllowedHosts         []string                    `json:"allowedHosts"`
 	Upstreams            []string                    `json:"upstreams,omitempty"`
+	EarlyNativeError     bool                        `json:"earlyNativeError,omitempty"`
 	Routes               []Route                     `json:"routes"`
 	Protocols            []ProtocolClaim             `json:"protocols"`
 	UsageSchema          map[string]UsageFieldSchema `json:"usageSchema,omitempty"`
@@ -469,10 +470,27 @@ type AuthMeta struct {
 type UsageFieldSchema struct {
 	Type        string                   `json:"type,omitempty"`
 	Unit        string                   `json:"unit,omitempty"`
+	MaxSeconds  int                      `json:"maxSeconds,omitempty"`
 	UnitLabel   LocalizedText            `json:"unitLabel,omitempty"`
 	Enum        []string                 `json:"enum,omitempty"`
 	Description LocalizedText            `json:"description,omitempty"`
 	EnumLabels  map[string]LocalizedText `json:"enumLabels,omitempty"`
+}
+
+// NumberLimit is the inclusive ceiling used for usage examples, price
+// validation and runtime billing of a numeric field.
+func (field UsageFieldSchema) NumberLimit() int {
+	switch field.Unit {
+	case "count":
+		return MaxUsageCount
+	case "token", "credit":
+		return MaxUsageQuota
+	case "second":
+		if field.MaxSeconds > 0 {
+			return min(field.MaxSeconds, MaxAggregateUsageSeconds)
+		}
+	}
+	return MaxUsageSeconds
 }
 
 type LoadedPlugin struct {
@@ -644,6 +662,21 @@ func CompilePlugin(source string, options Options) (*LoadedPlugin, error) {
 			}
 		}
 	}
+	requiresError := ""
+	if meta.EarlyNativeError {
+		requiresError = "earlyNativeError"
+	} else if slices.ContainsFunc(meta.Routes, func(r Route) bool { return r.UpstreamError == RouteUpstreamErrorStructured }) {
+		requiresError = "upstreamError"
+	}
+	if requiresError != "" {
+		has, hasErr := engine.HasCallablePath(context.Background(), "native", "error")
+		if hasErr != nil {
+			return nil, hasErr
+		}
+		if !has {
+			return nil, fmt.Errorf("plugin %s meta %s requires native.error", meta.Key, requiresError)
+		}
+	}
 	for _, claim := range meta.Protocols {
 		protocol := claim.Name
 		definition, _ := HostProtocol(protocol)
@@ -774,7 +807,7 @@ func CompilePlugin(source string, options Options) (*LoadedPlugin, error) {
 }
 
 // A provider without a task part may declare routes only for reads.
-var taskOnlyMetaFields = []string{"routes", "protocols", "fetchMode", "submitResponseTypes", "usageSchema", "usageExamples", "usageProfiles", "auth", "channelTypes", "upstreams"}
+var taskOnlyMetaFields = []string{"routes", "protocols", "fetchMode", "submitResponseTypes", "usageSchema", "usageExamples", "usageProfiles", "auth", "channelTypes", "upstreams", "earlyNativeError"}
 
 // ProviderHooks are the optional credential, relay and channel exports of a
 // plugin.
@@ -937,7 +970,7 @@ func (e *UnknownMetaFieldError) Error() string {
 // v1.schema.json.
 var metaFields = []string{
 	"requiredCapabilities", "submitResponseTypes", "sortPriority", "website", "apiVersion", "key", "name", "icon",
-	"description", "version", "author", "baseUrl", "channelTypes", "models", "fetchMode", "allowedHosts", "upstreams",
+	"description", "version", "author", "baseUrl", "channelTypes", "models", "fetchMode", "allowedHosts", "upstreams", "earlyNativeError",
 	"routes", "protocols", "usageSchema", "usageExamples", "usageProfiles", "auth", "relay", "configSchema", "optional",
 	"scope", "samples", "channelConfig", "keyHint",
 }
@@ -1058,6 +1091,11 @@ func decodeMeta(value any) (Meta, error) {
 	meta.Upstreams, err = strictStringSlice(object, "upstreams")
 	if err != nil {
 		return Meta{}, err
+	}
+	if value, exists := object["earlyNativeError"]; exists {
+		if meta.EarlyNativeError, ok = value.(bool); !ok {
+			return Meta{}, fmt.Errorf("plugin meta earlyNativeError must be a boolean")
+		}
 	}
 	meta.Routes, err = decodeRoutes(object["routes"])
 	if err != nil {
@@ -1616,7 +1654,7 @@ func decodeUsageSchema(value any) (map[string]UsageFieldSchema, error) {
 		}
 		for key := range fieldObject {
 			switch key {
-			case "type", "unit", "unitLabel", "enum", "description", "enumLabels":
+			case "type", "unit", "maxSeconds", "unitLabel", "enum", "description", "enumLabels":
 			default:
 				return nil, fmt.Errorf("plugin meta usageSchema field %q has unknown property %q", name, key)
 			}
@@ -1628,6 +1666,14 @@ func decodeUsageSchema(value any) (map[string]UsageFieldSchema, error) {
 		}
 		if field.Unit, err = stringMetaField(fieldObject, "unit"); err != nil {
 			return nil, err
+		}
+		if _, present := fieldObject["maxSeconds"]; present {
+			if field.MaxSeconds, err = integerMetaField(fieldObject, "maxSeconds"); err != nil {
+				return nil, err
+			}
+			if field.MaxSeconds == 0 {
+				return nil, fmt.Errorf("plugin meta usageSchema field %q maxSeconds must be positive", name)
+			}
 		}
 		if field.UnitLabel, err = localizedTextMetaField(fieldObject, "unitLabel", maxUsageFieldDescriptionRunes); err != nil {
 			return nil, err
@@ -1663,6 +1709,14 @@ func decodeUsageSchema(value any) (map[string]UsageFieldSchema, error) {
 }
 
 func validateUsageFieldSchema(name string, field UsageFieldSchema) error {
+	if field.MaxSeconds != 0 {
+		if field.Type != "number" || field.Unit != "second" {
+			return fmt.Errorf("plugin meta usageSchema field %q maxSeconds requires a number field with second unit", name)
+		}
+		if field.MaxSeconds < 1 || field.MaxSeconds > MaxAggregateUsageSeconds {
+			return fmt.Errorf("plugin meta usageSchema field %q maxSeconds must be between 1 and %d", name, MaxAggregateUsageSeconds)
+		}
+	}
 	if field.UnitLabel != nil {
 		if field.Type != "number" || field.Unit != "count" || field.Enum != nil {
 			return fmt.Errorf("plugin meta usageSchema field %q unitLabel requires a number field with count unit", name)
@@ -1837,13 +1891,7 @@ func validateUsageExampleValue(value any, field UsageFieldSchema) error {
 	if math.IsNaN(number) || math.IsInf(number, 0) || number < 0 {
 		return fmt.Errorf("must be a finite non-negative number")
 	}
-	limit := float64(MaxUsageSeconds)
-	if field.Unit == "count" {
-		limit = float64(MaxUsageCount)
-	} else if field.Unit == "token" || field.Unit == "credit" {
-		limit = float64(MaxUsageQuota)
-	}
-	if number > limit {
+	if number > float64(field.NumberLimit()) {
 		return fmt.Errorf("exceeds the host limit")
 	}
 	return nil
@@ -1883,7 +1931,7 @@ func decodeRoutes(value any) ([]Route, error) {
 		for key := range object {
 			switch key {
 			case "method", "path", "type", "render":
-			case "action", "decode", "taskIdParam", "models", "retainResult":
+			case "action", "decode", "taskIdParam", "models", "retainResult", "missing", "upstreamError":
 				if read {
 					return nil, fmt.Errorf("read route %d must not declare %s", index, key)
 				}
@@ -1943,6 +1991,20 @@ func decodeRoutes(value any) ([]Route, error) {
 				return nil, fmt.Errorf("plugin meta route %d retainResult must be a boolean", index)
 			}
 			route.RetainResult = &retain
+		}
+		if value, exists := object["missing"]; exists {
+			text, ok := value.(string)
+			if !ok || text != RouteMissingCollect {
+				return nil, fmt.Errorf("plugin meta route %d missing must be %q", index, RouteMissingCollect)
+			}
+			route.Missing = text
+		}
+		if value, exists := object["upstreamError"]; exists {
+			text, ok := value.(string)
+			if !ok || text != RouteUpstreamErrorStructured {
+				return nil, fmt.Errorf("plugin meta route %d upstreamError must be %q", index, RouteUpstreamErrorStructured)
+			}
+			route.UpstreamError = text
 		}
 		routes = append(routes, route)
 	}
